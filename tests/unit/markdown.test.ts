@@ -11,14 +11,31 @@ import { addHook, type HookContext } from '@/lib/plugin';
 import { autop, escapeHtml, generateExcerpt, renderCommentText, renderContentExcerpt, renderMarkdown, renderMarkdownFiltered, resetMarkdownRenderCache, stripHtmlTags, stripTypechoMarkers, transformGithubAlerts } from '@/lib/markdown';
 import { notifyEarlyRequestInvalidation } from '@/lib/early-request';
 import { marked } from 'marked';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
-const require = createRequire(import.meta.url);
-const HyperDown = require('../../public/vendor/hyperdown.js') as new () => {
+interface HyperDownInstance {
   enableHtml: (v: boolean) => void;
   enableLine: (v: boolean) => void;
   makeHtml: (src: string) => string;
-};
+}
+
+function loadHyperDown(): new () => HyperDownInstance {
+  // hyperdown.js is a browser classic script: it assigns window.HyperDown and
+  // only falls back to module.exports in CommonJS. Because package.json sets
+  // "type": "module", Node's require() loads this .js file as ESM and returns
+  // an empty module namespace, so evaluate it the way a browser would.
+  const source = readFileSync(resolve(process.cwd(), 'public/vendor/hyperdown.js'), 'utf8');
+  const sandbox: { window: { HyperDown?: unknown } } = { window: {} };
+  runInNewContext(source, sandbox);
+  if (typeof sandbox.window.HyperDown !== 'function') {
+    throw new Error('public/vendor/hyperdown.js did not expose window.HyperDown');
+  }
+  return sandbox.window.HyperDown as new () => HyperDownInstance;
+}
+
+const HyperDown = loadHyperDown();
 
 // ---------------------------------------------------------------------------
 // renderMarkdown
