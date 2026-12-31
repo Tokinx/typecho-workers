@@ -112,11 +112,15 @@ describe('Mist', () => {
     }
   });
 
-  it('shares article typography and lets note media use the full column', () => {
+  it('shares article typography and limits only single-image note grids to 460px', () => {
     expect(component('Shell')).not.toContain('笔记详情');
     expect(component('Post')).toContain('class="mist-prose"');
-    expect(component('Post')).toMatch(/<MistNoteMedia\s+note=\{note\}\s+detail/);
-    expect(read('style.css')).not.toMatch(/mist-note-prose|max-width: 460px/);
+    expect(component('Post')).toMatch(/<MistNoteMedia\s+note=\{note\}/);
+    expect(component('MistNoteMedia')).not.toContain('mist-note__images--detail');
+    const css = read('style.css');
+    expect(css).not.toMatch(/mist-note-prose|mist-note__images--detail/);
+    expect(css).toContain('.mist-note__images.has-1 { max-width: 460px; }');
+    expect(css).not.toMatch(/\.mist-note__images(?:\.has-[234])?\s*\{[^}]*max-width/);
     expect(read('style.css')).toMatch(/\.mist-note__images \{[^}]+grid-template-columns: minmax\(0, 1fr\)/);
     expect(component('MistComments')).toContain('data-cancel-reply>取消回复</button>');
   });

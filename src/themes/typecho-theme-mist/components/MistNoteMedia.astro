@@ -4,8 +4,6 @@ import { optimizeImageUrl } from '@/lib/image-transform';
 
 interface Props {
   note: NoteListItem;
-  /** Detail view (note page) instead of stream card. */
-  detail?: boolean;
   /** EdgeOne params for the full-size image the lightbox opens. */
   optimizeParams?: string;
   /** EdgeOne params for the grid thumbnails; falls back to optimizeParams when empty. */
@@ -14,7 +12,7 @@ interface Props {
   siteUrl?: string;
 }
 
-const { note, detail = false, optimizeParams = '', thumbParams = '', siteUrl = '' } = Astro.props;
+const { note, optimizeParams = '', thumbParams = '', siteUrl = '' } = Astro.props;
 const images = note.images || [];
 const media = [
   ...(note.videos || []).map(video => ({ ...video, kind: 'video' as const })),
@@ -38,7 +36,6 @@ function fileExt(name: string): string {
     class:list={[
       "mist-note__images",
       `has-${Math.min(images.length, 4)}`,
-      { "mist-note__images--detail": detail },
     ]}
     view-image
   >

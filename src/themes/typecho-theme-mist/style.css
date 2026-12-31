@@ -247,6 +247,7 @@ body.mist-theme {
   width: 100%;
 }
 
+.mist-note__images.has-1 { max-width: 460px; }
 .mist-note__images.has-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mist-note__images.has-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mist-note__images.has-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -895,11 +896,6 @@ body.mist-theme {
     margin-left: 36px;
     margin-right: -204px;
   }
-}
-
-.mist-note__images--detail {
-  width: 100%;
-  margin-top: 28px;
 }
 
 .mist-article__footer {
