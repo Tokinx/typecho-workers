@@ -204,7 +204,10 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
       const stopInitialLoader = () => {
         componentObserver?.disconnect();
         componentObserver = null;
-        if (componentScrollHandler) window.removeEventListener('scroll', componentScrollHandler);
+        if (componentScrollHandler) {
+          window.removeEventListener('scroll', componentScrollHandler);
+          window.removeEventListener('resize', componentScrollHandler);
+        }
         componentScrollHandler = null;
         if (dwellTimer) window.clearTimeout(dwellTimer);
         dwellTimer = null;
@@ -480,7 +483,8 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
           setDwellLoading(false);
         };
         const startDwellTimer = () => {
-          if (!componentScrollStarted || dwellTimer || metadataLoaded || metadataRequest) return;
+          if (dwellTimer || metadataLoaded || metadataRequest) return;
+          if (!componentScrollStarted && document.documentElement.scrollHeight > document.documentElement.clientHeight) return;
           setDwellLoading(true);
           dwellTimer = window.setTimeout(() => {
             dwellTimer = null;
@@ -490,16 +494,22 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
         };
 
         componentScrollHandler = () => {
-          if (window.scrollY === componentInitialScrollTop) return;
+          if (window.scrollY === componentInitialScrollTop) {
+            if (componentVisible) startDwellTimer();
+            return;
+          }
           componentScrollStarted = true;
           window.removeEventListener('scroll', componentScrollHandler);
+          window.removeEventListener('resize', componentScrollHandler);
           componentScrollHandler = null;
           if (!componentObserver || componentVisible) startDwellTimer();
         };
         window.addEventListener('scroll', componentScrollHandler, { passive: true });
+        window.addEventListener('resize', componentScrollHandler);
 
         if (!('IntersectionObserver' in window)) {
           componentVisible = true;
+          startDwellTimer();
           return;
         }
         componentObserver = new IntersectionObserver(entries => {

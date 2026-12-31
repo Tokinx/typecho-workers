@@ -19,6 +19,17 @@ import {
 const themeRoot = join(process.cwd(), 'src/themes/typecho-theme-warm');
 
 describe('typecho-theme-warm', () => {
+  it('requires a first scroll only when the document can scroll vertically', () => {
+    const comments = readFileSync(join(themeRoot, 'components/WarmComments.astro'), 'utf8');
+    const pagination = readFileSync(join(themeRoot, 'components/WarmStreamPagination.astro'), 'utf8');
+    const scrollable = 'document.documentElement.scrollHeight > document.documentElement.clientHeight';
+    expect(comments).toContain(`if (!componentScrollStarted && ${scrollable}) return;`);
+    expect(pagination).toContain(`if (!userHasScrolled && ${scrollable}) return;`);
+    expect(pagination).toMatch(/setupObserver\(\);\s+window.addEventListener\('scroll', onUserScroll/);
+    expect(comments).toContain("window.addEventListener('resize', componentScrollHandler)");
+    expect(pagination).toContain("window.addEventListener('resize', setupObserver)");
+  });
+
   it('declares a complete Typecho theme package', () => {
     const pkg = JSON.parse(readFileSync(join(themeRoot, 'package.json'), 'utf8'));
     const manifest = JSON.parse(readFileSync(join(themeRoot, 'theme.json'), 'utf8'));
@@ -214,7 +225,7 @@ describe('typecho-theme-warm', () => {
     expect(comments).toContain('componentScrollHandler');
     expect(comments).toContain("window.addEventListener('scroll', componentScrollHandler");
     expect(comments).toContain('button.hidden = loadingState');
-    expect(comments).toContain('if (!componentScrollStarted || dwellTimer || metadataLoaded || metadataRequest) return;');
+    expect(comments).toContain('if (dwellTimer || metadataLoaded || metadataRequest) return;');
     expect(comments).toContain('const cleanupStalePage = () => {');
     expect(comments).toContain('if (root.isConnected) return;');
     expect(comments).toContain("window.addEventListener('instantclick:newpage', cleanupStalePage);");
