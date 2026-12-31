@@ -183,7 +183,7 @@ function buildSnippet(options: Record<string, unknown> | undefined, formId: stri
   const executionAttr = escapeAttr(onDemand ? 'execute' : 'render');
   const input = JSON.stringify(config.input);
   const targetFormSelector = formId === 'comment-form'
-    ? '.warm-comment-form,[data-comment-form],#comment-form,form[action$="/api/comment"]'
+    ? '[data-comment-form],#comment-form,form[action$="/api/comment"]'
     : `#${formId}`;
   const targetFormSelectorValue = JSON.stringify(targetFormSelector);
   const containerIdValue = `typecho-turnstile-${formId}`;
@@ -251,12 +251,8 @@ ${statusHtml}
     if (!form || !container) return false;
     var widget = container.closest('.typecho-turnstile');
     if (!widget) return false;
-    // Warm theme nests fields/actions inside .warm-comment-form__inner (centered
-    // column). Require nextSibling===anchor so a previous buggy append onto the
-    // form root is corrected into that column and stays aligned with inputs.
-    var anchor = form.classList.contains('warm-comment-form')
-      ? form.querySelector('.warm-comment-form__actions')
-      : form.querySelector('.submit');
+    // Keep the widget inside the form's action column, including after a page swap.
+    var anchor = form.querySelector('[data-comment-form-actions]') || form.querySelector('.submit');
     if (anchor) {
       if (widget.nextSibling === anchor) {
         widget.removeAttribute('data-typecho-turnstile-pending');
@@ -265,7 +261,7 @@ ${statusHtml}
       }
       anchor.before(widget);
     } else {
-      var host = form.querySelector('.warm-comment-form__inner') || form;
+      var host = form.querySelector('[data-comment-form-inner]') || form;
       if (widget.parentNode === host) {
         widget.removeAttribute('data-typecho-turnstile-pending');
         queueRender();

@@ -1,0 +1,97 @@
+---
+import type { MistTocItem } from './mist';
+
+interface Props {
+  items: MistTocItem[];
+}
+
+const { items } = Astro.props;
+if (items.length < 2) return;
+---
+<nav class="mist-toc" data-mist-toc aria-label="文章目录">
+  <div class="mist-toc__inner">
+    <ol class="mist-toc__list">
+      {items.map((item) => (
+        <li class="mist-toc__item">
+          <a class="mist-toc__link" href={`#${item.id}`} data-mist-toc-link>
+            <span class="mist-toc__label">{item.text}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</nav>
+<script is:inline>
+  (() => {
+    const ROOT_ATTR = 'data-mist-toc';
+    const LINK_ATTR = 'data-mist-toc-link';
+    const ACTIVE = 'is-active';
+
+    function initialise(nav) {
+      if (!(nav instanceof HTMLElement) || nav.dataset.mistTocReady === '1') return;
+      const links = [...nav.querySelectorAll(`[${LINK_ATTR}]`)];
+      if (links.length < 2) return;
+
+      const headings = links
+        .map(link => {
+          const id = decodeURIComponent((link.getAttribute('href') || '').replace(/^#/, ''));
+          const heading = id ? document.getElementById(id) : null;
+          return heading ? { link, heading } : null;
+        })
+        .filter(Boolean);
+
+      if (headings.length < 2) return;
+      nav.dataset.mistTocReady = '1';
+
+      let activeId = '';
+      const setActive = id => {
+        if (id === activeId) return;
+        activeId = id;
+        for (const { link, heading } of headings) {
+          link.classList.toggle(ACTIVE, heading.id === id);
+        }
+      };
+
+      const syncFromScroll = () => {
+        const offset = Math.round(window.innerHeight * 0.22);
+        let current = headings[0].heading.id;
+        for (const { heading } of headings) {
+          if (heading.getBoundingClientRect().top - offset <= 0) current = heading.id;
+          else break;
+        }
+        setActive(current);
+      };
+
+      const onClick = event => {
+        const link = event.target.closest(`[${LINK_ATTR}]`);
+        if (!link || !nav.contains(link)) return;
+        const id = decodeURIComponent((link.getAttribute('href') || '').replace(/^#/, ''));
+        const heading = id ? document.getElementById(id) : null;
+        if (!heading) return;
+        event.preventDefault();
+        heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', `#${id}`);
+        setActive(id);
+      };
+
+      nav.addEventListener('click', onClick);
+      window.addEventListener('scroll', syncFromScroll, { passive: true });
+      window.addEventListener('resize', syncFromScroll);
+      syncFromScroll();
+
+      // InstantClick re-runs body scripts without data-no-instant; drop listeners
+      // from the previous page once its nav is detached.
+      const cleanupStalePage = () => {
+        if (nav.isConnected) return;
+        nav.removeEventListener('click', onClick);
+        window.removeEventListener('scroll', syncFromScroll);
+        window.removeEventListener('resize', syncFromScroll);
+        window.removeEventListener('instantclick:newpage', cleanupStalePage);
+        delete nav.dataset.mistTocReady;
+      };
+      window.addEventListener('instantclick:newpage', cleanupStalePage);
+    }
+
+    document.querySelectorAll(`[${ROOT_ATTR}]`).forEach(initialise);
+  })();
+</script>

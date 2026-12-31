@@ -1,7 +1,7 @@
 /**
  * ViewImage.js 2.0.2 vendored from:
  * https://github.com/Tokinx/ViewImage (MIT License)
- * Gzip ~2K raw JavaScript lightbox. Inlined so the Warm theme stays
+ * Gzip ~2K raw JavaScript lightbox. Inlined so each theme stays
  * self-contained (same pattern as instantclick.ts) and keeps the
  * application's default self-only script CSP unchanged.
  *

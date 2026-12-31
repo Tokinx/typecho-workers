@@ -1,28 +1,40 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getThemeConfigDefaults, getThemeStylesheets, registerTheme } from '@/lib/theme';
 import { compactNoteExcerpt } from '../../src/themes/typecho-theme-mist/components/compact';
-import { resolveStream } from '../../src/themes/typecho-theme-warm/components/stream';
-import { warmSettings } from '../../src/themes/typecho-theme-warm/components/warm';
+import { resolveStream } from '@/lib/theme-shared/stream';
+import { formatMistDate, mistSettings } from '../../src/themes/typecho-theme-mist/components/mist';
 
 const id = 'typecho-theme-mist';
 const read = (file: string, theme = id) => readFileSync(join(process.cwd(), 'src/themes', theme, file), 'utf8');
-const warm = (file: string) => read('components/' + file + '.astro', 'typecho-theme-warm');
+const component = (file: string) => read('components/' + file + '.astro');
 const manifest = JSON.parse(read('theme.json'));
 
 describe('Mist', () => {
-  it('registers a complete public theme with the shared stylesheet first', () => {
+  it('registers a complete public theme with only its own stylesheet', () => {
     expect(manifest).toMatchObject({ id, name: 'Mist', commentsMode: 'api', publicHtml: true });
     expect(JSON.parse(read('package.json')).keywords).toEqual(expect.arrayContaining(['typecho', 'theme']));
     registerTheme(id, manifest, '/themes/' + id + '/style.css');
-    expect(getThemeStylesheets(id)).toEqual(['/themes/typecho-theme-warm/style.css', '/themes/' + id + '/style.css']);
+    expect(getThemeStylesheets(id)).toEqual(['/themes/' + id + '/style.css']);
     expect(getThemeConfigDefaults(id)).toMatchObject({ colorMode: 'system', logoUrl: '', bannerUrl: '', imagePreview: 'on' });
     for (const name of ['Index', 'Archive', 'Post', 'Page', 'NotFound']) {
-      expect(read('components/' + name + '.astro')).toContain('shell={Shell}');
-      expect(warm(name)).toContain('Astro.props.shell ?? WarmShell');
+      expect(component(name)).toContain("import Shell from './Shell.astro'");
     }
+  });
+
+  it('keeps navigation targets, templates, styles and scripts in the Mist namespace', () => {
+    const root = join(process.cwd(), 'src/themes', id);
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+      if (/\.(astro|ts|css|svg|json)$/.test(file)) expect(read(file), file).not.toMatch(/warm/i);
+    }
+    const shell = component('Shell');
+    expect(shell).toContain('<main id="mist-content" tabindex="-1">');
+    expect(shell.match(/href="#mist-content"/g)).toHaveLength(2);
+    expect(shell).toContain('bodyClass="mist-theme"');
+    expect(component('MistComments')).toContain('data-comment-form-actions');
+    expect(component('MistComments')).toContain('data-comment-form-inner');
   });
 
   it('inherits all Warm controls but reads only its own saved values', () => {
@@ -35,7 +47,7 @@ describe('Mist', () => {
         imageOptimizeParams: '?quality=80', githubUrl: 'javascript:alert(1)',
       }),
     };
-    expect(warmSettings(options as unknown as Parameters<typeof warmSettings>[0])).toMatchObject({
+    expect(mistSettings(options as unknown as Parameters<typeof mistSettings>[0])).toMatchObject({
       continuousLoadMode: 'auto-2', commentComponentLoadMode: 'dwell', commentInitialLoadMode: 'auto-first',
       email: '', githubUrl: '', thumbOptimizeParams: 'quality=80',
     });
@@ -51,17 +63,79 @@ describe('Mist', () => {
 
   it('keeps the search focus ring inside the scrollable sidebar', () => {
     const focus = read('style.css').match(/#mist-search input:focus-visible\s*\{([^}]+)\}/)?.[1];
-    expect(focus).toContain('outline: 2px solid var(--warm-muted)');
+    expect(focus).toContain('outline: 2px solid var(--mist-muted)');
     expect(focus).toContain('outline-offset: -2px');
   });
 
   it('groups only category links under the article menu', () => {
     const shell = read('components/Shell.astro');
     const menu = shell.match(/<nav id="mist-nav"[\s\S]*?<\/nav>/)![0];
-    expect(menu).toMatch(/<details[^>]*>\s*<summary[^>]*>[\s\S]*?文章<\/summary>[\s\S]*?categories.map[\s\S]*?<\/details>/);
+    expect(menu).toMatch(/<details[^>]*>\s*<summary[^>]*>[\s\S]*?文章\s*<svg[^>]*mist-disclosure[\s\S]*?<\/svg>\s*<\/summary>[\s\S]*?categories.map[\s\S]*?<\/details>/);
     expect(menu).not.toMatch(/归档|分类|全部文章|view=archive/);
     expect(menu).toContain('c === selectedCategory');
     expect(menu).toContain('categories.length ?');
+  });
+
+  it('selects the article’s first category on expansion without opening it on arrival', () => {
+    expect(component('Post')).toContain('articleCategorySlug={isNote ? undefined : categories[0]?.slug}');
+    const shell = component('Shell');
+    expect(shell).toContain('categories.find(c => c.slug === Astro.props.articleCategorySlug)');
+    expect(shell).toContain('<details open={!!archiveCategory}>');
+    expect(shell).toContain("archiveCategory ? 'page' : 'location'");
+  });
+
+  it('rounds loading controls and reply notices without a left rule', () => {
+    const css = read('style.css');
+    for (const selector of ['.mist-replying', '.mist-comment-pagination button[data-comment-load-more]', '.mist-note__images-more', '.mist-note__attachment']) {
+      const rule = css.split('\n' + selector + ' {')[1]?.split('}')[0];
+      expect(rule).toContain('border-radius: var(--mist-radius)');
+    }
+    expect(css.split('.mist-replying {')[1].split('}')[0]).not.toContain('border-left');
+  });
+
+  it('renders the active article menu with a centered SVG disclosure', () => {
+    const css = read('style.css');
+    expect(component('Shell')).toContain('class="mist-icon mist-disclosure"');
+    expect(css).toContain('details[open] .mist-disclosure path:last-child');
+    expect(css).toContain('#mist-nav details:not([open]) > summary:is(:hover, .is-active)');
+    expect(css).toMatch(/#mist-nav \[aria-current\],[^{]+\{\s*background: var\(--mist-surface\)/);
+  });
+
+  it('uses minute precision across post and note listings and detail pages', () => {
+    const timestamp = Date.UTC(2026, 11, 31, 11, 20, 54) / 1000;
+    expect(formatMistDate(timestamp)).toBe('2026-12-31 19:20');
+    expect(formatMistDate(timestamp, 'Y/m/d H:i:s', 0)).toBe('2026/12/31 11:20');
+    expect(formatMistDate(timestamp, 'm-d g:i a')).toBe('12-31 7:20 pm');
+    expect(formatMistDate(timestamp, 'Y-m-d H')).toBe('2026-12-31 19:20');
+    for (const name of ['Index', 'Post', 'Archive']) {
+      expect(component(name)).toMatch(/formatMistDate\(\w+.created, options.postDateFormat, options.timezone\)/);
+    }
+  });
+
+  it('shares article typography and lets note media use the full column', () => {
+    expect(component('Shell')).not.toContain('笔记详情');
+    expect(component('Post')).toContain('class="mist-prose"');
+    expect(component('Post')).toMatch(/<MistNoteMedia\s+note=\{note\}\s+detail/);
+    expect(read('style.css')).not.toMatch(/mist-note-prose|max-width: 460px/);
+    expect(read('style.css')).toMatch(/\.mist-note__images \{[^}]+grid-template-columns: minmax\(0, 1fr\)/);
+    expect(component('MistComments')).toContain('data-cancel-reply>取消回复</button>');
+  });
+
+  it('clears the last blockquote child margin even when alert spacing applies', () => {
+    const css = read('style.css');
+    expect(css).toMatch(/\.mist-prose blockquote > :last-child,\s*\.mist-note__content blockquote > :last-child\s*\{\s*margin-bottom: 0 !important;/);
+  });
+
+  it('colors alert titles and borders by type in both modes without recoloring ordinary quotes', () => {
+    const css = read('style.css');
+    for (const [variant, color] of Object.entries({ note: '#5b8ab5', tip: '#6a9a6e', warning: '#c4a035' })) {
+      expect(css).toContain(`.markdown-alert-${variant} { --mist-alert-color: ${color};`);
+      expect(css).toContain(`[data-mist="dark"] .markdown-alert-${variant} { --mist-alert-color:`);
+    }
+    expect(css).toContain('border-left-color: var(--mist-alert-color, var(--mist-muted))');
+    expect(css).toContain('color: var(--mist-alert-color, var(--mist-text))');
+    expect(css).not.toContain('.mist-content .markdown-alert .markdown-alert-title');
+    expect(css).not.toContain('.mist-content :is(blockquote,.markdown-alert)');
   });
 
   it('flattens nested alert blocks without leaking headings or media into compact rows', () => {
@@ -80,14 +154,13 @@ describe('Mist', () => {
       const fallback = manifest.config[key].imageUpload.fallback;
       expect(readFileSync(join(process.cwd(), 'src', fallback)).length).toBeGreaterThan(0);
     }
-    for (const name of ['Post', 'Page']) expect(warm(name)).toContain('<WarmComments');
-    expect(warm('WarmComments')).toMatch(/\$\{renderForm\([^}]+\}\s*<div class="warm-comment-list"/);
+    for (const name of ['Post', 'Page']) expect(component(name)).toContain('<MistComments');
+    expect(component('MistComments')).toMatch(/\$\{renderForm\([^}]+\}\s*<div class="mist-comment-list"/);
   });
 
   it('excludes image links from InstantClick on initial load, navigation and appended pages', () => {
-    const shell = warm('WarmShell');
-    expect(read('components/Shell.astro')).toContain("imagePreview={config.imagePreview !== 'off'}");
-    expect(shell).toContain("Astro.props.imagePreview === false ? '' : viewImageSource");
+    const shell = component('Shell');
+    expect(shell).toContain("config.imagePreview === 'off' ? '' : viewImageSource");
     const script = shell.match(/<script is:inline data-no-instant>([\s\S]*?)<\/script>/)![1];
     const makeGrid = () => {
       const attributes = new Map<string, string>();
@@ -100,13 +173,13 @@ describe('Mist', () => {
     const document = makeGrid();
     const window = {
       addEventListener() {}, ViewImage: { init() {} },
-      warmRepairNoteMedia: undefined as unknown as (root: ReturnType<typeof makeGrid>) => void,
+      mistRepairNoteMedia: undefined as unknown as (root: ReturnType<typeof makeGrid>) => void,
     };
     runInNewContext(script, { document, window, ViewImage: window.ViewImage, CSS: { supports: () => true } });
     expect(document.attributes.has('data-no-instant')).toBe(true);
     const appended = makeGrid();
-    window.warmRepairNoteMedia(appended);
+    window.mistRepairNoteMedia(appended);
     expect(appended.attributes.has('data-no-instant')).toBe(true);
-    expect(warm('WarmStreamPagination')).toContain('window.warmRepairNoteMedia(stream)');
+    expect(component('MistStreamPagination')).toContain('window.mistRepairNoteMedia(stream)');
   });
 });

@@ -1,15 +1,33 @@
 ---
-import WarmShell, { type Props } from 'typecho-theme-warm/components/WarmShell.astro';
-import { warmSettings } from 'typecho-theme-warm/components/warm';
 import { getActiveTheme, loadThemeConfig } from '@/lib/theme';
+import Base from '@/layouts/Base.astro';
+import type { ThemeBaseProps } from '@/lib/theme-props';
+import type { PageContext } from '@/lib/plugin';
+import { PUBLIC_HTML_HEADER } from '@/lib/cache';
+import { mistSettings, type MistSection } from './mist';
+import { instantClickSource } from '@/lib/theme-shared/instantclick';
+import { viewImageSource } from '@/lib/theme-shared/viewimage';
+
 import Icon from './Icon.astro';
 import { branding } from './branding';
 import mark from '../assets/mark.svg?raw';
 
-const { options, urls, pages, sidebarData, currentPath, pluginCtx, listing, firstPage, topics, section, title } = Astro.props;
+interface Props extends Omit<ThemeBaseProps, 'user' | 'isLoggedIn'> {
+  title?: string;
+  description?: string;
+  section?: MistSection;
+  pageContext?: PageContext;
+  listing?: 'index' | 'archive';
+  firstPage?: boolean;
+  topics?: string[];
+  articleCategorySlug?: string;
+}
+
+Astro.response.headers.set(PUBLIC_HTML_HEADER, '1');
+const { options, urls, description, pageContext, pages, sidebarData, currentPath, pluginCtx, listing, firstPage, topics, section, title } = Astro.props;
 const config = loadThemeConfig(options, 'typecho-theme-mist');
 const { logo, banner, icon, darkIcon, touchIcon } = branding(config, getActiveTheme(options.theme).manifest.assetVersion);
-const settings = warmSettings(options);
+const settings = mistSettings(options);
 const home = urls.siteUrl.replace(/\/$/, '') + '/';
 const notesEnabled = pluginCtx.activatedPlugins.has('typecho-plugin-notes');
 const index = listing === 'index';
@@ -17,9 +35,10 @@ const front = index && (section === 'home' || (!notesEnabled && !Astro.url.searc
 const articles = !front && section === 'articles';
 const categories = sidebarData.categories;
 const categoryPath = currentPath.replace(/\/page\/\d+\/?$/, '/').replace(/\/$/, '');
-const selectedCategory = listing === 'archive'
+const archiveCategory = listing === 'archive'
   ? categories.find(c => new URL(c.permalink, home).pathname.replace(/\/$/, '') === categoryPath)
   : undefined;
+const selectedCategory = archiveCategory ?? categories.find(c => c.slug === Astro.props.articleCategorySlug);
 const heading = front ? (notesEnabled ? '最新动态' : '最新文章') : title;
 const links = [
   { label: 'RSS', href: urls.feedUrl },
@@ -29,8 +48,17 @@ const links = [
 ].filter(link => link.href);
 const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMode : 'system';
 ---
-<WarmShell {...Astro.props} imagePreview={config.imagePreview !== 'off'}>
-  <Fragment slot="appearance">
+<Base
+  title={title}
+  description={description}
+  options={options}
+  urls={urls}
+  pageContext={pageContext}
+  pluginCtx={pluginCtx}
+  bodyClass="mist-theme"
+>
+  <a class="mist-skip-link" href="#mist-content" data-no-instant>跳至正文</a>
+  <Fragment slot="head">
     <link rel="icon" href={icon} type={logo ? undefined : 'image/png'} sizes={logo ? undefined : '32x32'} />
     {darkIcon && <link rel="icon" media="(prefers-color-scheme: dark)" href={darkIcon} type="image/png" sizes="32x32" />}
     <link rel="apple-touch-icon" href={touchIcon} sizes={logo ? undefined : '180x180'} />
@@ -41,7 +69,7 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
         const root = document.documentElement;
         const media = matchMedia('(prefers-color-scheme: dark)');
         let mode = document.currentScript.dataset.mode;
-        try { mode = localStorage.getItem('mist-mode') || localStorage.getItem('sj-mode') || mode; } catch {}
+        try { mode = localStorage.getItem('mist-mode') || mode; } catch {}
         function paint() {
           root.dataset.mist = (mode === 'system' ? media.matches : mode === 'dark') ? 'dark' : 'light';
           document.querySelector('meta[name="theme-color"]').content = root.dataset.mist === 'dark' ? '#181818' : '#ffffff';
@@ -56,8 +84,10 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
         });
       })();
     </script>
+    <script is:inline data-instant-track data-no-instant set:html={instantClickSource}></script>
+    <script is:inline data-instant-track data-no-instant set:html={config.imagePreview === 'off' ? '' : viewImageSource}></script>
   </Fragment>
-  <div slot="layout" class="mist-layout">
+  <div class="mist-layout">
     <aside class="mist-side">
       <a class="mist-brand" href={home}>
         {logo ? <img src={logo} alt="" width="58" height="58" /> : <Fragment set:html={mark} />}
@@ -67,10 +97,14 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
       <nav id="mist-nav" aria-label="主导航">
         <a href={home} aria-current={front ? 'page' : undefined}><Icon name="home" />首页</a>
         {categories.length ? (
-          <details open={!!selectedCategory}>
-            <summary class:list={{ 'is-active': articles }}><Icon name="posts" />文章</summary>
+          <details open={!!archiveCategory}>
+            <summary class:list={{ 'is-active': articles }}><Icon name="posts" />文章
+              <svg class="mist-icon mist-disclosure" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 12h14" /><path d="M12 5v14" />
+              </svg>
+            </summary>
             {categories.map(c => (
-              <a href={c.permalink} aria-current={c === selectedCategory ? 'page' : undefined}>{c.name} <small>{c.count}</small></a>
+              <a href={c.permalink} aria-current={c === selectedCategory ? (archiveCategory ? 'page' : 'location') : undefined}>{c.name} <small>{c.count}</small></a>
             ))}
           </details>
         ) : (
@@ -88,11 +122,10 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
         <input name="s" type="search" required aria-label="搜索文章" placeholder="输入关键词，回车搜索" />
       </form>
     </aside>
-    <main id="warm-content" tabindex="-1">
+    <main id="mist-content" tabindex="-1">
       {front && firstPage && (
         <img class="mist-banner" src={banner} alt="" width="2100" height="630" />
       )}
-      {!listing && section === 'notes' && <header class="mist-heading mist-note-title"><h1>笔记详情</h1></header>}
       {listing && (
         <header class="mist-heading">
           <h1>{heading}</h1>
@@ -113,7 +146,7 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
       <footer class="mist-footer">
         <span>© {new Date().getFullYear()} {options.title}</span>
         {links.map(link => <a href={link.href}>{link.label}</a>)}
-        <a href="#warm-content" data-no-instant aria-label="回到顶部"><Icon name="top" /></a>
+        <a href="#mist-content" data-no-instant aria-label="回到顶部"><Icon name="top" /></a>
       </footer>
     </main>
     <script is:inline>
@@ -138,7 +171,7 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
           content.classList.toggle('mist-compact', compact);
           buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(Boolean(i) === compact)));
         }
-        try { setCompact((localStorage.getItem('mist-view') || localStorage.getItem('sj-view')) === 'compact'); } catch {}
+        try { setCompact(localStorage.getItem('mist-view') === 'compact'); } catch {}
         buttons.forEach((button, i) => button.onclick = () => {
           setCompact(Boolean(i));
           try { localStorage.setItem('mist-view', i ? 'compact' : 'full'); } catch {}
@@ -146,4 +179,56 @@ const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMod
       })();
     </script>
   </div>
-</WarmShell>
+  <script is:inline data-no-instant>
+    (() => {
+      // ViewImage lightbox: click any note image to view it fullscreen.
+      // init() re-registers its document-level listener idempotently, so
+      // re-running it after an InstantClick page swap is safe.
+      const expandNoteImages = event => {
+        const button = event.target.closest('[data-mist-images-more]');
+        if (!button) return;
+        const grid = button.closest('.mist-note__images');
+        if (!grid) return;
+        grid.classList.add('is-expanded');
+        button.setAttribute('aria-expanded', 'true');
+        grid.querySelectorAll('[data-mist-images-rest]').forEach(item => {
+          item.hidden = false;
+        });
+      };
+      // Collect lightbox targets from image links (a wrapping an img — the
+      // note-grid thumbnails) and bare content images. Plain text links must
+      // keep navigating, so only `a:has(> img)` qualifies. Engines without
+      // :has() fall back to collecting bare images, which keeps the lightbox
+      // working and never hijacks links.
+      const viewImageSelector = CSS.supports('selector(a:has(> img))')
+        ? '[view-image] a:has(> img), [view-image] img:not(a img)'
+        : '[view-image] img';
+      if (window.ViewImage) ViewImage.init(viewImageSelector);
+      document.addEventListener('click', expandNoteImages);
+      // InstantClick starts navigation on mousedown, before ViewImage's
+      // click handler. Exclude only lightbox links, including appended pages.
+      const prepareImageLinks = scope => {
+        if (!window.ViewImage && !window.InstantClick) return;
+        scope.querySelectorAll('[view-image] a:not([no-view],[data-no-instant]) > img').forEach(image => {
+          image.parentElement.setAttribute('data-no-instant', '');
+        });
+      };
+      const repairNoteMedia = root => {
+        const scope = root && root.querySelectorAll ? root : document;
+        prepareImageLinks(scope);
+        scope.querySelectorAll('.mist-note__media video, .mist-note__media audio').forEach(media => {
+          if (typeof media.load !== 'function') return;
+          const reused = media.dataset.mistRepaired === '1';
+          if (media.readyState === 0 || reused) {
+            media.dataset.mistRepaired = '1';
+            media.load();
+          }
+        });
+      };
+      window.mistRepairNoteMedia = repairNoteMedia;
+      prepareImageLinks(document);
+      window.addEventListener('instantclick:newpage', () => repairNoteMedia(document));
+      if (window.InstantClick?.supported) window.InstantClick.init('mousedown');
+    })();
+  </script>
+</Base>

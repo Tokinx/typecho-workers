@@ -7,7 +7,7 @@ import { optimizeContentImages } from '@/lib/image-transform';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { ThemeIndexProps, PostListItem } from '@/lib/theme-props';
 import { buildCategoryLink } from '@/lib/content';
-import { resolveStream } from './stream';
+import { resolveStream } from '@/lib/theme-shared/stream';
 import NotFound from './NotFound.astro';
 import WarmShell from './WarmShell.astro';
 import WarmStreamPagination from './WarmStreamPagination.astro';

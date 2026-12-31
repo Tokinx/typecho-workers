@@ -1,8 +1,46 @@
 ---
 import type { ThemePageProps } from '@/lib/theme-props';
-import Page from 'typecho-theme-warm/components/Page.astro';
+import { optimizeContentImages } from '@/lib/image-transform';
 import Shell from './Shell.astro';
+import MistComments from './MistComments.astro';
+import { formatMistDate, plainExcerpt, mistSettings } from './mist';
 
 type Props = ThemePageProps;
+const {
+  options, urls, pages, sidebarData, currentPath, pluginCtx,
+  page, commentPagination,
+} = Astro.props;
+const isAbout = page.slug.toLowerCase() === 'about' || page.title === '关于';
+const settings = mistSettings(options);
 ---
-<Page {...Astro.props} shell={Shell} />
+<Shell
+  title={page.title}
+  description={plainExcerpt(page.content, 160)}
+  options={options}
+  urls={urls}
+  pages={pages}
+  sidebarData={sidebarData}
+  currentPath={currentPath}
+  pageContext={{ hasComments: page.allowComment, pageType: 'page' }}
+  pluginCtx={pluginCtx}
+  section={isAbout ? 'about' : 'none'}
+>
+  <article class="mist-article mist-page" itemscope itemtype="https://schema.org/Article">
+    <header class="mist-article__header mist-article__hero">
+      <div class="mist-article__hero-inner">
+        <div class="mist-item-meta"><span class="mist-note-label">独立页面</span><span aria-hidden="true">·</span><time>{formatMistDate(page.created, options.postDateFormat, options.timezone)}</time></div>
+        <h1 itemprop="headline">{page.title}</h1>
+      </div>
+    </header>
+    <div class="mist-prose" view-image itemprop="articleBody" set:html={optimizeContentImages(page.content, settings.imageOptimizeParams, urls.siteUrl)} />
+  </article>
+
+  {(page.allowComment || commentPagination.totalComments > 0) && (
+    <MistComments
+      cid={page.cid}
+      componentLoadMode={settings.commentComponentLoadMode}
+      initialLoadMode={settings.commentInitialLoadMode}
+      cooldownSeconds={options.commentsPostIntervalEnable ? (options.commentsPostInterval || 60) : 0}
+    />
+  )}
+</Shell>

@@ -1,0 +1,188 @@
+---
+import type { MistContinuousLoadMode } from './mist';
+
+interface Props {
+  hasPrev: boolean;
+  hasNext: boolean;
+  prevUrl: string | null;
+  nextUrl: string | null;
+  mode: MistContinuousLoadMode;
+  label: string;
+}
+
+const { hasPrev, hasNext, prevUrl, nextUrl, mode, label } = Astro.props;
+---
+<nav
+  class="mist-pagination mist-pagination--progressive"
+  aria-label={label}
+  data-mist-stream-pagination
+  data-mist-load-mode={mode}
+  data-mist-next-url={hasNext ? nextUrl || undefined : undefined}
+>
+  {hasPrev && prevUrl && <a href={prevUrl} rel="prev" aria-label="上一页">←</a>}
+  {hasNext && nextUrl ? (
+    <a href={nextUrl} rel="next" data-mist-load-more data-no-instant>
+      加载更多
+    </a>
+  ) : (
+    <a data-mist-load-more data-no-instant aria-disabled="true">
+      已加载全部内容
+    </a>
+  )}
+  {hasNext && <span class="mist-pagination__sentinel" data-mist-load-sentinel aria-hidden="true"></span>}
+</nav>
+
+<script is:inline>
+  (() => {
+    const autoLimit = mode => mode === 'auto-2' ? 2 : mode === 'infinite' ? Infinity : 0;
+
+    const initialise = pagination => {
+      if (pagination.dataset.mistBound === 'true') return;
+      pagination.dataset.mistBound = 'true';
+
+      const stream = pagination.parentElement?.querySelector('[data-mist-stream]');
+      const link = pagination.querySelector('[data-mist-load-more]');
+      const sentinel = pagination.querySelector('[data-mist-load-sentinel]');
+      const limit = autoLimit(pagination.dataset.mistLoadMode || 'manual');
+      let automaticLoads = 0;
+      let automaticPaused = false;
+      let loading = false;
+      let userHasScrolled = false;
+      let automaticCooldown = false;
+      let cooldownTimer = null;
+      let observer = null;
+      const initialScrollTop = window.scrollY;
+
+      if (!stream || !link) return;
+
+      const setStatus = message => {
+        if (link) link.textContent = message;
+      };
+
+      const canAutomaticallyLoad = () => (
+        !automaticPaused
+        && !automaticCooldown
+        && !!pagination.dataset.mistNextUrl
+        && automaticLoads < limit
+      );
+
+      const syncControls = () => {
+        const hasNext = !!pagination.dataset.mistNextUrl;
+        if (!hasNext) {
+          link.removeAttribute('href');
+          link.removeAttribute('rel');
+          link.setAttribute('aria-disabled', 'true');
+          sentinel?.remove();
+          observer?.disconnect();
+          return;
+        }
+        if (loading) {
+          link.setAttribute('aria-disabled', 'true');
+          return;
+        }
+        link.removeAttribute('aria-disabled');
+      };
+
+      const setupObserver = () => {
+        observer?.disconnect();
+        observer = null;
+        if (!canAutomaticallyLoad() || !sentinel || !('IntersectionObserver' in window)) return;
+        observer = new IntersectionObserver(entries => {
+          // Check after layout: a short list cannot emit its first scroll event.
+          if (!userHasScrolled && document.documentElement.scrollHeight > document.documentElement.clientHeight) return;
+          if (entries.some(entry => entry.isIntersecting)) loadNext(true);
+        }, { rootMargin: '0px' });
+        observer.observe(sentinel);
+      };
+
+      const scheduleAutomaticCooldown = () => {
+        if (cooldownTimer !== null) window.clearTimeout(cooldownTimer);
+        cooldownTimer = window.setTimeout(() => {
+          cooldownTimer = null;
+          automaticCooldown = false;
+          setupObserver();
+        }, 1_000);
+      };
+
+      const loadNext = async automatic => {
+        const nextUrl = pagination.dataset.mistNextUrl;
+        if (!nextUrl || loading || (automatic && !canAutomaticallyLoad())) return;
+        if (automatic) {
+          automaticCooldown = true;
+          observer?.disconnect();
+          observer = null;
+        }
+        loading = true;
+        link.setAttribute('aria-busy', 'true');
+        link.setAttribute('aria-disabled', 'true');
+        syncControls();
+        setStatus('正在加载...');
+        try {
+          const response = await fetch(nextUrl, {
+            credentials: 'same-origin',
+            headers: { Accept: 'text/html' },
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const html = await response.text();
+          const document = new DOMParser().parseFromString(html, 'text/html');
+          const nextStream = document.querySelector('[data-mist-stream]');
+          const nextPagination = document.querySelector('[data-mist-stream-pagination]');
+          const items = nextStream
+            ? Array.from(nextStream.children).filter(item => item.classList.contains('mist-stream-item'))
+            : [];
+          if (!items.length) throw new Error('下一页没有可加载的内容');
+
+          stream.append(...items);
+          if (typeof window.mistRepairNoteMedia === 'function') window.mistRepairNoteMedia(stream);
+          pagination.dataset.mistNextUrl = nextPagination?.getAttribute('data-mist-next-url') || '';
+          if (pagination.dataset.mistNextUrl) link.href = pagination.dataset.mistNextUrl;
+          if (automatic) automaticLoads += 1;
+          automaticPaused = false;
+          setStatus(pagination.dataset.mistNextUrl ? '加载更多' : '已加载全部内容');
+        } catch (error) {
+          automaticPaused = true;
+          setStatus('加载失败，请重试。');
+          console.error('[mist] failed to load the next stream page:', error);
+        } finally {
+          loading = false;
+          link.removeAttribute('aria-busy');
+          link.removeAttribute('aria-disabled');
+          syncControls();
+          if (automatic) scheduleAutomaticCooldown();
+        }
+      };
+
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        loadNext(false);
+      });
+
+      const onUserScroll = () => {
+        if (window.scrollY === initialScrollTop) return;
+        userHasScrolled = true;
+        window.removeEventListener('scroll', onUserScroll);
+        window.removeEventListener('resize', setupObserver);
+        setupObserver();
+      };
+
+      const cleanupStalePage = () => {
+        if (pagination.isConnected) return;
+        window.removeEventListener('scroll', onUserScroll);
+        window.removeEventListener('resize', setupObserver);
+        window.removeEventListener('instantclick:newpage', cleanupStalePage);
+        observer?.disconnect();
+        if (cooldownTimer !== null) window.clearTimeout(cooldownTimer);
+      };
+
+      if (limit > 0 && sentinel && 'IntersectionObserver' in window) {
+        setupObserver();
+        window.addEventListener('scroll', onUserScroll, { passive: true });
+        window.addEventListener('resize', setupObserver);
+        window.addEventListener('instantclick:newpage', cleanupStalePage);
+      }
+      syncControls();
+    };
+
+    document.querySelectorAll('[data-mist-stream-pagination]').forEach(initialise);
+  })();
+</script>

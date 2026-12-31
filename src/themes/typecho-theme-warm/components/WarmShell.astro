@@ -4,8 +4,8 @@ import type { ThemeBaseProps } from '@/lib/theme-props';
 import type { PageContext } from '@/lib/plugin';
 import { PUBLIC_HTML_HEADER } from '@/lib/cache';
 import { warmSettings, type WarmSection } from './warm';
-import { instantClickSource } from './instantclick';
-import { viewImageSource } from './viewimage';
+import { instantClickSource } from '@/lib/theme-shared/instantclick';
+import { viewImageSource } from '@/lib/theme-shared/viewimage';
 
 export interface Props extends Omit<ThemeBaseProps, 'user' | 'isLoggedIn'> {
   title?: string;

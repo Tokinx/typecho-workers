@@ -112,8 +112,5 @@
         "off": "关闭"
       }
     }
-  },
-  "stylesheets": [
-    "/themes/typecho-theme-warm/style.css"
-  ]
+  }
 }

@@ -82,7 +82,7 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
         ? `<input type="hidden" name="antispam_token" value="${escapeHtml(antispamToken)}">`
         : '';
       return `<form class="warm-comment-form" method="post" action="/api/comment" data-comment-form>
-        <div class="warm-comment-form__inner">
+        <div class="warm-comment-form__inner" data-comment-form-inner>
           <input type="hidden" name="cid" value="${escapeHtml(cid)}">
           <input type="hidden" name="parent" value="0" data-comment-parent>
           <input type="hidden" name="_" value="${escapeHtml(options.securityToken)}" data-comment-token>
@@ -94,7 +94,7 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
             <span>留言内容 <i>*</i></span>
             <textarea name="text" rows="5" required maxlength="10000" placeholder="静水流深，留下你的想法..."></textarea>
           </label>
-          <div class="warm-comment-form__actions"><span class="warm-comment-form__message" data-comment-message data-default-message="${escapeHtml(defaultMessage)}" role="status" aria-live="polite">${escapeHtml(defaultMessage)}</span><button type="submit">发送评论</button></div>
+          <div class="warm-comment-form__actions" data-comment-form-actions><span class="warm-comment-form__message" data-comment-message data-default-message="${escapeHtml(defaultMessage)}" role="status" aria-live="polite">${escapeHtml(defaultMessage)}</span><button type="submit">发送评论</button></div>
         </div>
       </form>`;
     };

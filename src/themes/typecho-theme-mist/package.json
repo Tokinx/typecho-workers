@@ -17,8 +17,5 @@
     "components/",
     "assets/",
     "screenshot.jpg"
-  ],
-  "dependencies": {
-    "typecho-theme-warm": "workspace:*"
-  }
+  ]
 }

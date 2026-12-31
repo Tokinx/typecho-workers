@@ -60,9 +60,6 @@
     "src/themes/typecho-theme-mist": {
       "name": "typecho-theme-mist",
       "version": "1.0.0",
-      "dependencies": {
-        "typecho-theme-warm": "workspace:*",
-      },
     },
     "src/themes/typecho-theme-warm": {
       "name": "typecho-theme-warm",

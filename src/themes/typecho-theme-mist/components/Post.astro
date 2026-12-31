@@ -1,8 +1,115 @@
 ---
+import { env } from 'cloudflare:workers';
+import { getDb } from 'typecho/db';
+import { readSummary } from 'typecho-plugin-intelligence';
+import { getNoteForTheme } from 'typecho-plugin-notes';
+import { createContext } from '@/lib/context';
+import { optimizeContentImages } from '@/lib/image-transform';
 import type { ThemePostProps } from '@/lib/theme-props';
-import Post from 'typecho-theme-warm/components/Post.astro';
 import Shell from './Shell.astro';
+import MistComments from './MistComments.astro';
+import MistNoteMedia from './MistNoteMedia.astro';
+import MistToc from './MistToc.astro';
+import { formatMistDate, plainExcerpt, prepareArticleToc, readingMinutes, mistArticleSummary, mistSettings } from './mist';
 
 type Props = ThemePostProps;
+
+const {
+  options, urls, pages, sidebarData, currentPath, pluginCtx,
+  post, author, categories, tags, commentPagination,
+} = Astro.props;
+
+const db = getDb(env.DB);
+const noteContext = pluginCtx.activatedPlugins.has('typecho-plugin-notes')
+  ? await createContext(Astro.locals, Astro.request)
+  : null;
+const note = noteContext
+  ? await getNoteForTheme(noteContext.db ?? db, post.cid, urls.siteUrl)
+  : null;
+const isNote = note?.type === 'note';
+const settings = mistSettings(options);
+const optimizedContent = optimizeContentImages(
+  isNote ? note.html : post.content,
+  settings.imageOptimizeParams,
+  urls.siteUrl,
+);
+const toc = isNote ? { html: optimizedContent, items: [] } : prepareArticleToc(optimizedContent);
+const displayContent = toc.html;
+const tocItems = toc.items;
+const intelligenceSummary = !isNote && pluginCtx.activatedPlugins.has('typecho-plugin-intelligence')
+  ? await readSummary(db, post.cid)
+  : null;
+const summary = isNote ? '' : mistArticleSummary(post, intelligenceSummary);
+const description = isNote
+  ? plainExcerpt(note.source, 160)
+  : (summary || (!(post.hasPassword && !post.passwordVerified) ? plainExcerpt(post.content, 160) : ''));
 ---
-<Post {...Astro.props} shell={Shell} />
+<Shell
+  title={isNote ? '笔记' : post.title}
+  description={description}
+  options={options}
+  urls={urls}
+  pages={pages}
+  sidebarData={sidebarData}
+  currentPath={currentPath}
+  pageContext={{ hasComments: post.allowComment, pageType: 'post' }}
+  pluginCtx={pluginCtx}
+  section={isNote ? 'notes' : 'articles'}
+  articleCategorySlug={isNote ? undefined : categories[0]?.slug}
+>
+  <article class:list={["mist-article", { "is-note": isNote, "has-toc": tocItems.length > 0 }]} itemscope itemtype="https://schema.org/BlogPosting">
+    <header class:list={["mist-article__header", { "mist-article__hero": !isNote }]}>
+      <div class:list={{ "mist-article__hero-inner": !isNote }}>
+        <div class="mist-item-meta">
+          {isNote ? (
+            <span class="mist-note-label">笔记</span>
+          ) : categories[0] ? (
+            <a class="mist-category" href={categories[0].permalink}>{categories[0].name}</a>
+          ) : (
+            <span>文章</span>
+          )}
+          <span aria-hidden="true">·</span>
+          <time datetime={new Date(post.created * 1000).toISOString()} itemprop="datePublished">{formatMistDate(post.created, options.postDateFormat, options.timezone)}</time>
+          {!isNote && <><span aria-hidden="true">·</span><span>约 {readingMinutes(post.content)} 分钟阅读</span></>}
+        </div>
+        {!isNote && <h1 itemprop="headline">{post.title}</h1>}
+        {summary && <p class="mist-article__summary">{summary}</p>}
+      </div>
+    </header>
+
+    <div class:list={["mist-article__body", { "mist-article__body--toc": tocItems.length > 0 }]}>
+      <div class="mist-prose" view-image itemprop="articleBody" set:html={displayContent} />
+      {tocItems.length > 0 && <MistToc items={tocItems} />}
+    </div>
+
+    {isNote && (
+      <MistNoteMedia
+        note={note}
+        detail
+        optimizeParams={settings.imageOptimizeParams}
+        thumbParams={settings.thumbOptimizeParams}
+        siteUrl={urls.siteUrl}
+      />
+    )}
+
+    {!isNote && (
+      <footer class="mist-article__footer">
+        {tags.length > 0 && (
+          <div class="mist-article__tags">
+            {tags.map(tag => <a href={tag.permalink}>#{tag.name}</a>)}
+          </div>
+        )}
+      </footer>
+    )}
+  </article>
+
+  {(post.allowComment || commentPagination.totalComments > 0) && (
+    <MistComments
+      cid={post.cid}
+      componentLoadMode={settings.commentComponentLoadMode}
+      initialLoadMode={settings.commentInitialLoadMode}
+      cooldownSeconds={options.commentsPostIntervalEnable ? (options.commentsPostInterval || 60) : 0}
+    />
+  )}
+
+</Shell>

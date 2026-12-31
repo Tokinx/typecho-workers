@@ -1,10 +1,215 @@
 ---
-import type { ThemeIndexProps } from '@/lib/theme-props';
-import type { ThemeNotesStream } from 'typecho-plugin-notes';
-import Index from 'typecho-theme-warm/components/Index.astro';
-import { compactNoteExcerpt } from './compact';
+import { env } from 'cloudflare:workers';
+import { getDb, schema } from 'typecho/db';
+import { getNotesStreamForTheme, type NoteListItem, type ThemeNotesStream } from 'typecho-plugin-notes';
+import { createContext } from '@/lib/context';
+import { optimizeContentImages } from '@/lib/image-transform';
+import { and, eq, inArray } from 'drizzle-orm';
+import type { ThemeIndexProps, PostListItem } from '@/lib/theme-props';
+import { buildCategoryLink } from '@/lib/content';
+import { resolveStream } from '@/lib/theme-shared/stream';
+import NotFound from './NotFound.astro';
 import Shell from './Shell.astro';
+import MistStreamPagination from './MistStreamPagination.astro';
+import MistNoteMedia from './MistNoteMedia.astro';
+import { formatMistDate, plainExcerpt, mistSettings } from './mist';
+
+import { compactNoteExcerpt } from './compact';
 
 type Props = ThemeIndexProps & { notesStream?: ThemeNotesStream };
+type MistPostItem = {
+  type: 'post';
+  cid: number;
+  title: string;
+  permalink: string;
+  excerpt: string;
+  created: number;
+  categories: PostListItem['categories'];
+};
+type MistNoteItem = NoteListItem & { type: 'note' };
+
+const {
+  options, urls, pages, sidebarData, currentPath, pluginCtx,
+  posts, pagination,
+} = Astro.props;
+
+const notesEnabled = pluginCtx.activatedPlugins.has('typecho-plugin-notes');
+const topic = Astro.url.searchParams.get('topic');
+const stream = resolveStream(Astro.url.searchParams, notesEnabled);
+
+const corePosts = new Map(posts.map(post => [Number(post.cid), post]));
+const toCoreItem = (post: PostListItem): MistPostItem => ({
+  type: 'post',
+  cid: post.cid,
+  title: post.title,
+  permalink: post.permalink,
+  excerpt: plainExcerpt(post.excerpt),
+  created: post.created,
+  categories: post.categories,
+});
+
+let items: Array<MistPostItem | MistNoteItem> = posts.map(toCoreItem);
+let currentPage = pagination.currentPage;
+let hasPrev = pagination.hasPrev;
+let hasNext = pagination.hasNext;
+
+if (notesEnabled && stream !== 'posts') {
+  const noteContext = await createContext(Astro.locals, Astro.request);
+  const notesDb = noteContext.db ?? getDb(env.DB);
+  const result = Astro.props.notesStream ?? await getNotesStreamForTheme(
+    notesDb,
+    stream,
+    {
+      page: pagination.currentPage,
+      pageSize: pagination.pageSize,
+      topic,
+    },
+    { siteUrl: urls.siteUrl, permalinkPattern: options.permalinkPattern },
+  );
+  const mixedPostIds = result
+    .items.filter((item): item is NoteListItem & { type: 'post' } => item.type === 'post')
+    .map(item => Number(item.cid))
+    .filter(cid => Number.isSafeInteger(cid) && !corePosts.has(cid));
+  const mixedCategories = new Map<number, PostListItem['categories']>();
+  if (mixedPostIds.length > 0) {
+    const categoryRows = await notesDb
+      .select({
+        cid: schema.relationships.cid,
+        name: schema.metas.name,
+        slug: schema.metas.slug,
+      })
+      .from(schema.relationships)
+      .innerJoin(schema.metas, eq(schema.relationships.mid, schema.metas.mid))
+      .where(and(
+        inArray(schema.relationships.cid, mixedPostIds),
+        eq(schema.metas.type, 'category'),
+      ));
+    for (const row of categoryRows) {
+      const cid = Number(row.cid);
+      if (!Number.isSafeInteger(cid)) continue;
+      const categories = mixedCategories.get(cid) || [];
+      categories.push({
+        name: row.name || '',
+        slug: row.slug || '',
+        permalink: buildCategoryLink(
+          row.slug || '',
+          urls.siteUrl,
+          options.categoryPattern as string | undefined,
+        ),
+      });
+      mixedCategories.set(cid, categories);
+    }
+  }
+  items = result.items.map(item => {
+    if (item.type === 'note') return item as MistNoteItem;
+    const cid = Number(item.cid);
+    const core = corePosts.get(cid);
+    return core ? toCoreItem(core) : {
+      type: 'post',
+      cid: item.cid,
+      title: item.title,
+      permalink: item.permalink,
+      excerpt: plainExcerpt(item.source),
+      created: item.created,
+      categories: mixedCategories.get(cid) || [],
+    };
+  });
+  currentPage = result.pagination.page;
+  hasPrev = result.pagination.hasPrev;
+  hasNext = result.pagination.hasNext;
+}
+
+const activeSection = stream === 'notes' ? 'notes' : stream === 'posts' ? 'articles' : 'home';
+const heading = stream === 'notes' ? '笔记' : stream === 'posts' ? '文章' : '';
+const settings = mistSettings(options);
+const baseUrl = `${urls.siteUrl.replace(/\/$/, '')}/`;
+const pageUrl = (page: number) => {
+  const params = new URLSearchParams();
+  if (stream !== 'mixed') params.set('stream', stream);
+  if (topic) params.set('topic', topic);
+  const path = page > 1 ? `page/${page}/` : '';
+  const query = params.toString();
+  return `${baseUrl}${path}${query ? `?${query}` : ''}`;
+};
+const isNotesStreamOutOfRange = notesEnabled && stream !== 'posts' && currentPage > 1 && items.length === 0;
+if (isNotesStreamOutOfRange) Astro.response.status = 404;
 ---
-<Index {...Astro.props} shell={Shell} compactNoteExcerpt={compactNoteExcerpt} />
+{isNotesStreamOutOfRange ? (
+  <NotFound
+    options={options}
+    urls={urls}
+    pages={pages}
+    sidebarData={sidebarData}
+    currentPath={currentPath}
+    pluginCtx={pluginCtx}
+    statusCode={404}
+    errorTitle="404 - 页面没找到"
+  />
+) : (
+  <Shell
+  options={options}
+  urls={urls}
+  pages={pages}
+  sidebarData={sidebarData}
+  currentPath={currentPath}
+  pluginCtx={pluginCtx}
+  topics={stream === 'notes' && !topic ? [...new Set(items.flatMap(item => item.type === 'note' ? item.topics.map(t => t.name) : []))] : []}
+  listing="index"
+  firstPage={currentPage === 1}
+  section={activeSection}
+  title={heading || undefined}
+>
+  {stream === 'notes' && topic && (
+    <div class="mist-topic-filter">
+      <span>话题：#{topic}</span>
+      <a href={`${baseUrl}?stream=notes`}>清除筛选</a>
+    </div>
+  )}
+
+  <div class="mist-stream" data-mist-stream>
+    {items.length === 0 ? (
+      <section class="mist-empty">
+        <h1>这里还很安静</h1>
+        <p>{stream === 'notes' ? '暂时没有符合条件的笔记。' : '第一篇文章正在路上。'}</p>
+      </section>
+    ) : items.map(item => item.type === 'note' ? (
+      <article class="mist-stream-item mist-note" data-content-type="note">
+        <a class="mist-stream-item__hit" href={item.permalink} aria-label="查看这则笔记"></a>
+        <div class="mist-item-meta">
+          <span class="mist-note-label">笔记</span>
+          <span aria-hidden="true">·</span>
+          <time datetime={new Date(item.created * 1000).toISOString()}>{formatMistDate(item.created, options.postDateFormat, options.timezone)}</time>
+        </div>
+        <span class="mist-note__excerpt" hidden>{compactNoteExcerpt(item.html)}</span>
+        <div class="mist-note__content" view-image set:html={optimizeContentImages(item.html, settings.imageOptimizeParams, urls.siteUrl)} />
+        <MistNoteMedia
+          note={item}
+          optimizeParams={settings.imageOptimizeParams}
+          thumbParams={settings.thumbOptimizeParams}
+          siteUrl={urls.siteUrl}
+        />
+      </article>
+    ) : (
+      <article class="mist-stream-item mist-post-card" data-content-type="post">
+        <a class="mist-stream-item__hit" href={item.permalink} aria-label={`阅读：${item.title}`}></a>
+        <div class="mist-item-meta">
+          <time datetime={new Date(item.created * 1000).toISOString()}>{formatMistDate(item.created, options.postDateFormat, options.timezone)}</time>
+          {item.categories[0] ? <span aria-hidden="true">·</span> : null}
+          {item.categories[0] ? <a class="mist-category" href={item.categories[0].permalink}>{item.categories[0].name}</a> : null}
+        </div>
+        <h2><a href={item.permalink}>{item.title}</a></h2>
+        {item.excerpt && <p>{item.excerpt}</p>}
+      </article>
+    ))}
+  </div>
+
+  <MistStreamPagination
+    hasPrev={hasPrev}
+    hasNext={hasNext}
+    prevUrl={hasPrev ? pageUrl(currentPage - 1) : null}
+    nextUrl={hasNext ? pageUrl(currentPage + 1) : null}
+    mode={settings.continuousLoadMode}
+    label="内容分页"
+  />
+  </Shell>
+)}

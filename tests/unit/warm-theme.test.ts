@@ -178,7 +178,7 @@ describe('typecho-theme-warm', () => {
     expect(css).not.toContain('.warm-list-heading');
     expect(css).not.toContain('.warm-back');
     expect(css).toContain('.warm-comments {\n  margin: 40px 0;\n}');
-    expect(readFileSync(join(themeRoot, 'components/instantclick.ts'), 'utf8')).toContain('InstantClick 3.1.0');
+    expect(readFileSync(join(process.cwd(), 'src/lib/theme-shared/instantclick.ts'), 'utf8')).toContain('InstantClick 3.1.0');
     const comments = readFileSync(join(themeRoot, 'components/WarmComments.astro'), 'utf8');
     const commentList = readFileSync(join(themeRoot, 'components/WarmCommentList.astro'), 'utf8');
     expect(comments).toContain('/api/comments');
@@ -376,7 +376,7 @@ describe('typecho-theme-warm', () => {
     expect(css).toContain('.warm-note__images.is-expanded .warm-note__image--rest');
     expect(css).toContain('.warm-note__images-more {');
     // ViewImage source is vendored inside the theme like InstantClick.
-    const viewImage = readFileSync(join(themeRoot, 'components/viewimage.ts'), 'utf8');
+    const viewImage = readFileSync(join(process.cwd(), 'src/lib/theme-shared/viewimage.ts'), 'utf8');
     expect(viewImage).toContain('ViewImage.js 2.0.2');
     expect(viewImage).toContain('export const viewImageSource');
     // The vendored source embeds `\n` escape sequences inside its injected

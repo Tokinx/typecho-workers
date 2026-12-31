@@ -1,8 +1,26 @@
 ---
 import type { ThemeNotFoundProps } from '@/lib/theme-props';
-import NotFound from 'typecho-theme-warm/components/NotFound.astro';
 import Shell from './Shell.astro';
 
 type Props = ThemeNotFoundProps;
+const { options, urls, pages, sidebarData, currentPath, pluginCtx, errorTitle } = Astro.props;
 ---
-<NotFound {...Astro.props} shell={Shell} />
+<Shell
+  title={errorTitle}
+  options={options}
+  urls={urls}
+  pages={pages}
+  sidebarData={sidebarData}
+  currentPath={currentPath}
+  pluginCtx={pluginCtx}
+>
+  <section class="mist-not-found">
+    <h1>{errorTitle}</h1>
+    <p>这页内容可能已被移动，或者从未写下。</p>
+    <form method="get" action={`${urls.siteUrl}/`} role="search">
+      <label for="mist-not-found-search">搜索站内内容</label>
+      <div><input id="mist-not-found-search" name="s" type="search" placeholder="输入关键词" /><button type="submit">搜索</button></div>
+    </form>
+    <a class="mist-read-more" href={`${urls.siteUrl}/`}>返回首页 <span aria-hidden="true">→</span></a>
+  </section>
+</Shell>

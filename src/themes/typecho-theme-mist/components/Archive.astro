@@ -1,8 +1,48 @@
 ---
 import type { ThemeArchiveProps } from '@/lib/theme-props';
-import Archive from 'typecho-theme-warm/components/Archive.astro';
 import Shell from './Shell.astro';
+import MistStreamPagination from './MistStreamPagination.astro';
+import { formatMistDate, plainExcerpt, mistSettings } from './mist';
 
 type Props = ThemeArchiveProps;
+const {
+  options, urls, pages, sidebarData, currentPath, pluginCtx,
+  archiveTitle, posts, pagination,
+} = Astro.props;
+const settings = mistSettings(options);
 ---
-<Archive {...Astro.props} shell={Shell} />
+<Shell
+  listing="archive"
+  title={archiveTitle}
+  options={options}
+  urls={urls}
+  pages={pages}
+  sidebarData={sidebarData}
+  currentPath={currentPath}
+  pluginCtx={pluginCtx}
+  section="articles"
+>
+  <div class="mist-stream" data-mist-stream>
+    {posts.length > 0 ? posts.map(post => (
+      <article class="mist-stream-item mist-post-card">
+        <a class="mist-stream-item__hit" href={post.permalink} aria-label={`阅读：${post.title}`}></a>
+        <div class="mist-item-meta">
+          <time datetime={new Date(post.created * 1000).toISOString()}>{formatMistDate(post.created, options.postDateFormat, options.timezone)}</time>
+          {post.categories[0] ? <span aria-hidden="true">·</span> : null}
+          {post.categories[0] ? <a class="mist-category" href={post.categories[0].permalink}>{post.categories[0].name}</a> : null}
+        </div>
+        <h2><a href={post.permalink}>{post.title}</a></h2>
+        <p>{plainExcerpt(post.excerpt)}</p>
+      </article>
+    )) : <section class="mist-empty"><h2>没有找到内容</h2><p>换个分类或关键词再看看。</p></section>}
+  </div>
+
+  <MistStreamPagination
+    hasPrev={pagination.hasPrev}
+    hasNext={pagination.hasNext}
+    prevUrl={pagination.prevUrl}
+    nextUrl={pagination.nextUrl}
+    mode={settings.continuousLoadMode}
+    label="归档分页"
+  />
+</Shell>
