@@ -1,4 +1,6 @@
 ---
+import ThemeImage from '@/components/admin/ThemeImage.astro';
+import { themeImageUrl } from '@/lib/url';
 import Admin from '@/layouts/Admin.astro';
 import { createContext, requireAuth } from '@/lib/context';
 import { hasPermission, requireAdminCSRF } from '@/lib/auth';
@@ -42,6 +44,10 @@ if (Astro.request.method === 'POST') {
     const settings = parseThemeConfigFormData(configDef, formData);
     const sanitized: Record<string, unknown> = {};
     for (const key of Object.keys(configDef)) {
+      const field = configDef[key];
+      if (field.imageUpload && settings[key]?.trim() && !themeImageUrl(settings[key])) {
+        throw new Error(field.label + '的图片地址无效');
+      }
       sanitized[key] = settings[key];
     }
 
@@ -125,7 +131,8 @@ function optionId(key: string, value: string): string {
             <li>
               {!isBoolean && <label class="typecho-label" for={labelFor}>{field.label}</label>}
 
-              {field.type === 'text' && <input id={id} name={key} type="text" class="text" value={fieldValue(value)} />}
+              {field.imageUpload && <ThemeImage id={id} name={key} value={fieldValue(value)} label={field.label} {...field.imageUpload} />}
+              {field.type === 'text' && !field.imageUpload && <input id={id} name={key} type="text" class="text" value={fieldValue(value)} />}
               {field.type === 'password' && <input id={id} name={key} type="password" class="text" value={fieldValue(value)} />}
               {field.type === 'textarea' && <textarea id={id} name={key}>{fieldValue(value)}</textarea>}
               {field.type === 'select' && (

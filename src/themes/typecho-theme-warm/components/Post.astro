@@ -12,7 +12,8 @@ import WarmNoteMedia from './WarmNoteMedia.astro';
 import WarmToc from './WarmToc.astro';
 import { formatWarmDate, plainExcerpt, prepareArticleToc, readingMinutes, warmArticleSummary, warmSettings } from './warm';
 
-type Props = ThemePostProps;
+type Props = ThemePostProps & { shell?: typeof WarmShell };
+const Shell = Astro.props.shell ?? WarmShell;
 
 const {
   options, urls, pages, sidebarData, currentPath, pluginCtx,
@@ -44,7 +45,7 @@ const description = isNote
   ? plainExcerpt(note.source, 160)
   : (summary || (!(post.hasPassword && !post.passwordVerified) ? plainExcerpt(post.content, 160) : ''));
 ---
-<WarmShell
+<Shell
   title={isNote ? '笔记' : post.title}
   description={description}
   options={options}
@@ -112,4 +113,4 @@ const description = isNote
     />
   )}
 
-</WarmShell>
+</Shell>

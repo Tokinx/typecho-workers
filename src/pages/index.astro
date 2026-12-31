@@ -1,4 +1,6 @@
 ---
+import { getNotesStreamForTheme, type ThemeNotesStream } from 'typecho-plugin-notes';
+import { resolveStream } from 'typecho-theme-warm/components/stream';
 import { themeTemplates } from 'virtual:theme-templates';
 import { createContext } from '@/lib/context';
 import { prepareIndexData, prepareNotFoundData } from '@/lib/page-data';
@@ -52,13 +54,24 @@ const activeTheme = options.theme || 'typecho-theme-warm';
 const templates = themeTemplates[activeTheme] ?? {};
 const defaultTemplates = themeTemplates['typecho-theme-warm']!;
 let Component = templates.Index ?? defaultTemplates.Index!;
-const requestedStream = Astro.url.searchParams.get('stream');
-const isWarmNotesStream = activeTheme === 'typecho-theme-warm' &&
-  ctx.activatedPlugins.has('typecho-plugin-notes') &&
-  (Astro.url.searchParams.has('topic') || requestedStream !== 'posts');
+const stream = resolveStream(Astro.url.searchParams,
+  ['typecho-theme-warm', 'typecho-theme-mist'].includes(activeTheme) &&
+  ctx.activatedPlugins.has('typecho-plugin-notes'),
+);
 let data = await prepareIndexData(ctx, Astro.request.url, Astro.locals, Astro.url, {
-  allowEmptyPage: isWarmNotesStream,
+  allowEmptyPage: stream !== 'posts',
 });
+// Nested components render after the HTTP status is committed. Resolve later
+// pages here and pass the same result through so they never query twice.
+let notesStream: ThemeNotesStream | undefined;
+if (!(data instanceof Response) && stream !== 'posts' && data.pagination.currentPage > 1) {
+  notesStream = await getNotesStreamForTheme(db, stream, {
+    page: data.pagination.currentPage,
+    pageSize: data.pagination.pageSize,
+    topic: Astro.url.searchParams.get('topic'),
+  }, { siteUrl: urls.siteUrl, permalinkPattern: options.permalinkPattern as string | undefined });
+  if (notesStream.items.length === 0) data = new Response('Not Found', { status: 404 });
+}
 if (data instanceof Response) {
   if (data.status !== 404) return data;
   Astro.response.status = 404;
@@ -66,4 +79,4 @@ if (data instanceof Response) {
   Component = templates.NotFound ?? defaultTemplates.NotFound!;
 }
 ---
-<Component {...data} />
+<Component {...data} notesStream={notesStream} />

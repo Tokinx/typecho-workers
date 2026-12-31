@@ -1,0 +1,10 @@
+---
+import type { ThemeIndexProps } from '@/lib/theme-props';
+import type { ThemeNotesStream } from 'typecho-plugin-notes';
+import Index from 'typecho-theme-warm/components/Index.astro';
+import { compactNoteExcerpt } from './compact';
+import Shell from './Shell.astro';
+
+type Props = ThemeIndexProps & { notesStream?: ThemeNotesStream };
+---
+<Index {...Astro.props} shell={Shell} compactNoteExcerpt={compactNoteExcerpt} />

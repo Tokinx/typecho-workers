@@ -1,0 +1,16 @@
+---
+const paths={
+ home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+ posts:'M5 3H19V21H5Z M9 8H15 M9 12H15 M9 16H13',
+ notes:'M20 11V20H4V4H13 M10 14L11 10L19 2L22 5L14 13Z',
+ about:'M12 3a4 4 0 1 0 .01 0 M4 21a8 7 0 0 1 16 0',
+ search:'M10 3a7 7 0 1 0 .01 0 M15 15L21 21',
+ moon:'M20.8 14A9 9 0 0 1 10 3A9 9 0 1 0 20.8 14Z',
+ sun:'M12 7a5 5 0 1 0 .01 0 M12 1V3 M12 21V23 M1 12H3 M21 12H23 M4 4L5 5 M19 19L20 20 M4 20L5 19 M19 5L20 4',
+ menu:'M3 6H21M3 12H21M3 18H21',top:'M5 12L12 5L19 12 M12 5V21',
+ list:'M4 5H20M4 9H15M4 15H20M4 19H15',compact:'M4 5H20M4 12H20M4 19H20',
+ date:'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7',folder:'M2 5H10L12 8H22V20H2Z'
+}
+interface Props { name: keyof typeof paths }
+---
+<svg class="mist-icon" aria-hidden="true" viewBox="0 0 24 24"><path d={paths[Astro.props.name]} /></svg>

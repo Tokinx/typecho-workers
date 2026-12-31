@@ -1,0 +1,88 @@
+---
+import { themeImageUrl } from '@/lib/url';
+interface Props {
+  id: string; name: string; value: string; label: string;
+  fallback: string; wide?: boolean; sizeField?: string;
+}
+const { id, name, value, label, fallback, wide, sizeField } = Astro.props;
+const custom = themeImageUrl(value);
+---
+<div data-theme-image data-size-field={sizeField} data-fallback={fallback}>
+  <input name={name} value={custom} type="hidden" />
+  <img class:list={{ wide }} src={custom || fallback} alt={label + '预览'} referrerpolicy="no-referrer" />
+  <div class="actions">
+    <button id={id} type="button" class="btn">{custom ? '更换图片' : '上传图片'}</button>
+    <button type="button" class="btn" data-restore hidden={!custom}>恢复默认</button>
+    <input type="file" accept="image/*" hidden />
+    <span role="status"></span>
+  </div>
+</div>
+<style>
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  img { display: block; width: 76px; height: 76px; object-fit: contain; }
+  img.wide { width: min(100%, 480px); height: auto; aspect-ratio: 10 / 3; object-fit: cover; border-radius: 6px; }
+  [hidden] { display: none; }
+</style>
+<script>
+  import { themeImageUrl } from '@/lib/url';
+
+  document.querySelectorAll<HTMLElement>('[data-theme-image]').forEach(root => {
+    const input = root.querySelector<HTMLInputElement>('input[type=hidden]')!;
+    const file = root.querySelector<HTMLInputElement>('input[type=file]')!;
+    const button = root.querySelector('button')!;
+    const restore = root.querySelector<HTMLButtonElement>('[data-restore]')!;
+    const preview = root.querySelector('img')!;
+    const status = root.querySelector('span')!;
+    const form = input.form!;
+    const size = form.elements.namedItem(root.dataset.sizeField || '') as HTMLInputElement | null;
+    function updateImage(url: string) {
+      input.value = url;
+      if (size) size.value = '';
+      status.textContent = '';
+      restore.hidden = !url;
+      button.textContent = url ? '更换图片' : '上传图片';
+      preview.src = url || root.dataset.fallback!;
+    }
+    function showDimensions() {
+      if (!input.value) return;
+      const dimensions = preview.naturalWidth + 'x' + preview.naturalHeight;
+      if (size) size.value = dimensions;
+      status.textContent = dimensions;
+    }
+    preview.onload = showDimensions;
+    preview.onerror = () => { status.textContent = '图片无法加载'; };
+    if (preview.complete) {
+      if (preview.naturalWidth) showDimensions();
+      else status.textContent = '图片无法加载';
+    }
+    restore.onclick = () => updateImage('');
+    button.onclick = () => file.click();
+    form.addEventListener('submit', event => {
+      if (button.disabled) event.preventDefault();
+    });
+    file.onchange = async () => {
+      const image = file.files?.[0];
+      if (!image) return;
+      file.value = '';
+      if (!image.type.startsWith('image/')) {
+        status.textContent = '请选择图片文件';
+        return;
+      }
+      button.disabled = restore.disabled = true;
+      status.textContent = '正在上传…';
+      try {
+        const body = new FormData();
+        body.set('file', image);
+        const token = form.querySelector<HTMLInputElement>('input[name="_"]')!.value;
+        const response = await fetch('/api/admin/upload', { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
+        const result = await response.json();
+        if (!response.ok || !result[1]?.isImage || !themeImageUrl(result[0])) throw new Error(result.error || '上传失败');
+        updateImage(themeImageUrl(result[0]));
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : '上传失败';
+      } finally {
+        button.disabled = restore.disabled = false;
+      }
+    };
+  });
+</script>

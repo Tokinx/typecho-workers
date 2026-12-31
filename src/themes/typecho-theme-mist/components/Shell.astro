@@ -1,0 +1,149 @@
+---
+import WarmShell, { type Props } from 'typecho-theme-warm/components/WarmShell.astro';
+import { warmSettings } from 'typecho-theme-warm/components/warm';
+import { getActiveTheme, loadThemeConfig } from '@/lib/theme';
+import Icon from './Icon.astro';
+import { branding } from './branding';
+import mark from '../assets/mark.svg?raw';
+
+const { options, urls, pages, sidebarData, currentPath, pluginCtx, listing, firstPage, topics, section, title } = Astro.props;
+const config = loadThemeConfig(options, 'typecho-theme-mist');
+const { logo, banner, icon, darkIcon, touchIcon } = branding(config, getActiveTheme(options.theme).manifest.assetVersion);
+const settings = warmSettings(options);
+const home = urls.siteUrl.replace(/\/$/, '') + '/';
+const notesEnabled = pluginCtx.activatedPlugins.has('typecho-plugin-notes');
+const index = listing === 'index';
+const front = index && (section === 'home' || (!notesEnabled && !Astro.url.searchParams.has('stream')));
+const articles = !front && section === 'articles';
+const categories = sidebarData.categories;
+const categoryPath = currentPath.replace(/\/page\/\d+\/?$/, '/').replace(/\/$/, '');
+const selectedCategory = listing === 'archive'
+  ? categories.find(c => new URL(c.permalink, home).pathname.replace(/\/$/, '') === categoryPath)
+  : undefined;
+const heading = front ? (notesEnabled ? '最新动态' : '最新文章') : title;
+const links = [
+  { label: 'RSS', href: urls.feedUrl },
+  { label: 'GitHub', href: settings.githubUrl },
+  { label: '社交主页', href: settings.socialUrl },
+  { label: 'Email', href: settings.email && 'mailto:' + settings.email },
+].filter(link => link.href);
+const colorMode = ['light', 'dark'].includes(config.colorMode) ? config.colorMode : 'system';
+---
+<WarmShell {...Astro.props} imagePreview={config.imagePreview !== 'off'}>
+  <Fragment slot="appearance">
+    <link rel="icon" href={icon} type={logo ? undefined : 'image/png'} sizes={logo ? undefined : '32x32'} />
+    {darkIcon && <link rel="icon" media="(prefers-color-scheme: dark)" href={darkIcon} type="image/png" sizes="32x32" />}
+    <link rel="apple-touch-icon" href={touchIcon} sizes={logo ? undefined : '180x180'} />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <script is:inline data-no-instant data-mode={colorMode}>
+      (() => {
+        const root = document.documentElement;
+        const media = matchMedia('(prefers-color-scheme: dark)');
+        let mode = document.currentScript.dataset.mode;
+        try { mode = localStorage.getItem('mist-mode') || localStorage.getItem('sj-mode') || mode; } catch {}
+        function paint() {
+          root.dataset.mist = (mode === 'system' ? media.matches : mode === 'dark') ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').content = root.dataset.mist === 'dark' ? '#181818' : '#ffffff';
+        }
+        paint();
+        media.addEventListener('change', paint);
+        document.addEventListener('click', event => {
+          if (!event.target.closest('[data-mist-theme]')) return;
+          mode = root.dataset.mist === 'dark' ? 'light' : 'dark';
+          paint();
+          try { localStorage.setItem('mist-mode', mode); } catch {}
+        });
+      })();
+    </script>
+  </Fragment>
+  <div slot="layout" class="mist-layout">
+    <aside class="mist-side">
+      <a class="mist-brand" href={home}>
+        {logo ? <img src={logo} alt="" width="58" height="58" /> : <Fragment set:html={mark} />}
+        <strong>{options.title}</strong>
+        {options.description && <small>{options.description}</small>}
+      </a>
+      <nav id="mist-nav" aria-label="主导航">
+        <a href={home} aria-current={front ? 'page' : undefined}><Icon name="home" />首页</a>
+        {categories.length ? (
+          <details open={!!selectedCategory}>
+            <summary class:list={{ 'is-active': articles }}><Icon name="posts" />文章</summary>
+            {categories.map(c => (
+              <a href={c.permalink} aria-current={c === selectedCategory ? 'page' : undefined}>{c.name} <small>{c.count}</small></a>
+            ))}
+          </details>
+        ) : (
+          <a href={home+'?stream=posts'} aria-current={articles ? 'page' : undefined}><Icon name="posts" />文章</a>
+        )}
+        {notesEnabled && <a href={home+'?stream=notes'} aria-current={section==='notes' ? 'page' : undefined}><Icon name="notes" />笔记</a>}
+        {pages.map(page => <a href={page.permalink} aria-current={new URL(page.permalink, home).pathname === currentPath ? 'page' : undefined}><Icon name="about" />{page.title}</a>)}
+      </nav>
+      <div class="mist-tools">
+        <button aria-label="搜索" aria-controls="mist-search" aria-expanded="false"><Icon name="search" /></button>
+        <button aria-label="切换明暗模式" data-mist-theme><Icon name="moon" /><Icon name="sun" /></button>
+        <button aria-label="菜单" aria-controls="mist-nav" aria-expanded="false"><Icon name="menu" /></button>
+      </div>
+      <form hidden id="mist-search" role="search" method="get" action={home}>
+        <input name="s" type="search" required aria-label="搜索文章" placeholder="输入关键词，回车搜索" />
+      </form>
+    </aside>
+    <main id="warm-content" tabindex="-1">
+      {front && firstPage && (
+        <img class="mist-banner" src={banner} alt="" width="2100" height="630" />
+      )}
+      {!listing && section === 'notes' && <header class="mist-heading mist-note-title"><h1>笔记详情</h1></header>}
+      {listing && (
+        <header class="mist-heading">
+          <h1>{heading}</h1>
+          <div class="mist-views">
+            <button aria-label="摘要列表" aria-pressed="true"><Icon name="list" /></button>
+            <button aria-label="紧凑列表" aria-pressed="false"><Icon name="compact" /></button>
+          </div>
+        </header>
+      )}
+      {topics && topics.length > 0 && (
+        <nav class="mist-topics" aria-label="本页笔记话题">
+          {topics.map(topic => <a href={home+'?stream=notes&topic='+encodeURIComponent(topic)}>#{topic}</a>)}
+        </nav>
+      )}
+      <div class="mist-content">
+        <slot />
+      </div>
+      <footer class="mist-footer">
+        <span>© {new Date().getFullYear()} {options.title}</span>
+        {links.map(link => <a href={link.href}>{link.label}</a>)}
+        <a href="#warm-content" data-no-instant aria-label="回到顶部"><Icon name="top" /></a>
+      </footer>
+    </main>
+    <script is:inline>
+      (() => {
+        const side = document.querySelector('.mist-side');
+        side.querySelectorAll('button[aria-controls]').forEach(button => {
+          const panel = document.getElementById(button.getAttribute('aria-controls'));
+          button.onclick = () => {
+            const open = button.getAttribute('aria-expanded') !== 'true';
+            button.setAttribute('aria-expanded', String(open));
+            if (panel.id === 'mist-nav') panel.classList.toggle('mist-open', open);
+            else {
+              panel.hidden = !open;
+              if (open) panel.querySelector('input').focus();
+            }
+          };
+        });
+        const buttons = document.querySelectorAll('.mist-views button');
+        if (!buttons.length) return;
+        const content = document.querySelector('.mist-content');
+        function setCompact(compact) {
+          content.classList.toggle('mist-compact', compact);
+          buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(Boolean(i) === compact)));
+        }
+        try { setCompact((localStorage.getItem('mist-view') || localStorage.getItem('sj-view')) === 'compact'); } catch {}
+        buttons.forEach((button, i) => button.onclick = () => {
+          setCompact(Boolean(i));
+          try { localStorage.setItem('mist-view', i ? 'compact' : 'full'); } catch {}
+        });
+      })();
+    </script>
+  </div>
+</WarmShell>

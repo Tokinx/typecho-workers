@@ -253,7 +253,7 @@ export function getThemeStylesheets(activeThemeId: string): string[] {
   return sheets;
 }
 
-function withAssetVersion(href: string, assetVersion?: string): string {
+export function withAssetVersion(href: string, assetVersion?: string): string {
   if (!assetVersion) return href;
   const separator = href.includes('?') ? '&' : '?';
   return `${href}${separator}v=${encodeURIComponent(assetVersion)}`;

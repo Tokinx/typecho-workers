@@ -1,0 +1,8 @@
+---
+import type { ThemePostProps } from '@/lib/theme-props';
+import Post from 'typecho-theme-warm/components/Post.astro';
+import Shell from './Shell.astro';
+
+type Props = ThemePostProps;
+---
+<Post {...Astro.props} shell={Shell} />

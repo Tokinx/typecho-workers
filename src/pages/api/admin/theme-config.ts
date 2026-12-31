@@ -1,3 +1,4 @@
+import { themeImageUrl } from '@/lib/url';
 /**
  * Active theme appearance settings API.
  * GET  /api/admin/theme-config
@@ -60,6 +61,9 @@ export const POST: APIRoute = async ({ request }) => {
   const settings: Record<string, unknown> = {};
   for (const key of Object.keys(config)) {
     settings[key] = key in body.settings ? body.settings[key] : defaults[key];
+    if (config[key].imageUpload && settings[key] !== '' && !themeImageUrl(settings[key])) {
+      return errorResponse(config[key].label + '的图片地址无效', 400);
+    }
   }
 
   await setOption(auth.db, `theme:${theme.id}`, JSON.stringify(settings));

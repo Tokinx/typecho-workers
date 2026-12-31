@@ -14,3 +14,16 @@ export function normalizeHttpUrl(value: string): string | null {
     return null;
   }
 }
+
+/** Theme images accept root-relative paths and explicit HTTP(S) URLs. */
+export function themeImageUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const raw = value.trim();
+  if (/["'<>\\\u0000-\u001F\u007F]/.test(raw)) return '';
+  if (/^\/(?!\/)/.test(raw)) return raw;
+  if (!/^https?:\/\//i.test(raw)) return '';
+  const href = normalizeHttpUrl(raw);
+  if (!href) return '';
+  const url = new URL(href);
+  return url.username || url.password ? '' : href;
+}

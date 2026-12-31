@@ -1,0 +1,8 @@
+---
+import type { ThemeNotFoundProps } from '@/lib/theme-props';
+import NotFound from 'typecho-theme-warm/components/NotFound.astro';
+import Shell from './Shell.astro';
+
+type Props = ThemeNotFoundProps;
+---
+<NotFound {...Astro.props} shell={Shell} />

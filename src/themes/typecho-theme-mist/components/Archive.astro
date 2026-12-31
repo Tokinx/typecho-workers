@@ -1,0 +1,8 @@
+---
+import type { ThemeArchiveProps } from '@/lib/theme-props';
+import Archive from 'typecho-theme-warm/components/Archive.astro';
+import Shell from './Shell.astro';
+
+type Props = ThemeArchiveProps;
+---
+<Archive {...Astro.props} shell={Shell} />

@@ -18,6 +18,7 @@
         "typecho-plugin-notes": "workspace:*",
         "typecho-plugin-notifier": "workspace:*",
         "typecho-plugin-turnstile": "workspace:*",
+        "typecho-theme-mist": "workspace:*",
         "typecho-theme-warm": "workspace:*",
       },
       "devDependencies": {
@@ -55,6 +56,13 @@
     "src/plugins/typecho-plugin-turnstile": {
       "name": "typecho-plugin-turnstile",
       "version": "1.0.0",
+    },
+    "src/themes/typecho-theme-mist": {
+      "name": "typecho-theme-mist",
+      "version": "1.0.0",
+      "dependencies": {
+        "typecho-theme-warm": "workspace:*",
+      },
     },
     "src/themes/typecho-theme-warm": {
       "name": "typecho-theme-warm",
@@ -957,6 +965,8 @@
     "typecho-plugin-notifier": ["typecho-plugin-notifier@workspace:src/plugins/typecho-plugin-notifier"],
 
     "typecho-plugin-turnstile": ["typecho-plugin-turnstile@workspace:src/plugins/typecho-plugin-turnstile"],
+
+    "typecho-theme-mist": ["typecho-theme-mist@workspace:src/themes/typecho-theme-mist"],
 
     "typecho-theme-warm": ["typecho-theme-warm@workspace:src/themes/typecho-theme-warm"],
 

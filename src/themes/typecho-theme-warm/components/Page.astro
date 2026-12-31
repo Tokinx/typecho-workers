@@ -5,7 +5,8 @@ import WarmShell from './WarmShell.astro';
 import WarmComments from './WarmComments.astro';
 import { formatWarmDate, plainExcerpt, warmSettings } from './warm';
 
-type Props = ThemePageProps;
+type Props = ThemePageProps & { shell?: typeof WarmShell };
+const Shell = Astro.props.shell ?? WarmShell;
 const {
   options, urls, pages, sidebarData, currentPath, pluginCtx,
   page, commentPagination,
@@ -13,7 +14,7 @@ const {
 const isAbout = page.slug.toLowerCase() === 'about' || page.title === '关于';
 const settings = warmSettings(options);
 ---
-<WarmShell
+<Shell
   title={page.title}
   description={plainExcerpt(page.content, 160)}
   options={options}
@@ -44,4 +45,4 @@ const settings = warmSettings(options);
       cooldownSeconds={options.commentsPostIntervalEnable ? (options.commentsPostInterval || 60) : 0}
     />
   )}
-</WarmShell>
+</Shell>

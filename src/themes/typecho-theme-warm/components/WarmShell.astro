@@ -7,12 +7,16 @@ import { warmSettings, type WarmSection } from './warm';
 import { instantClickSource } from './instantclick';
 import { viewImageSource } from './viewimage';
 
-interface Props extends Omit<ThemeBaseProps, 'user' | 'isLoggedIn'> {
+export interface Props extends Omit<ThemeBaseProps, 'user' | 'isLoggedIn'> {
   title?: string;
   description?: string;
   section?: WarmSection;
   pageContext?: PageContext;
   detail?: boolean;
+  listing?: 'index' | 'archive';
+  firstPage?: boolean;
+  topics?: string[];
+  imagePreview?: boolean;
 }
 
 const {
@@ -52,6 +56,7 @@ const socialLinks = [
   bodyClass="warm-theme"
 >
   <a class="warm-skip-link" href="#warm-content" data-no-instant>跳至正文</a>
+  {Astro.slots.has('layout') ? <slot name="layout" /> : (<>
   <header class="warm-header">
     <div class="warm-header__inner">
       <a href={homeUrl} class="warm-brand" aria-label={`${options.title} 首页`}>
@@ -135,10 +140,12 @@ const socialLinks = [
       });
     })();
   </script>
+  </>)}
   <Fragment slot="head">
-    <meta name="theme-color" content="#ffffff" />
+    <slot name="appearance" />
+    {!Astro.slots.has('appearance') && <meta name="theme-color" content="#ffffff" />}
     <script is:inline data-instant-track data-no-instant set:html={instantClickSource}></script>
-    <script is:inline data-instant-track data-no-instant set:html={viewImageSource}></script>
+    <script is:inline data-instant-track data-no-instant set:html={Astro.props.imagePreview === false ? '' : viewImageSource}></script>
   </Fragment>
   <script is:inline data-no-instant>
     (() => {
@@ -172,8 +179,17 @@ const socialLinks = [
         : '[view-image] img';
       if (window.ViewImage) ViewImage.init(viewImageSelector);
       document.addEventListener('click', expandNoteImages);
+      // InstantClick starts navigation on mousedown, before ViewImage's
+      // click handler. Exclude only lightbox links, including appended pages.
+      const prepareImageLinks = scope => {
+        if (!window.ViewImage && !window.InstantClick) return;
+        scope.querySelectorAll('[view-image] a:not([no-view],[data-no-instant]) > img').forEach(image => {
+          image.parentElement.setAttribute('data-no-instant', '');
+        });
+      };
       const repairNoteMedia = root => {
         const scope = root && root.querySelectorAll ? root : document;
+        prepareImageLinks(scope);
         scope.querySelectorAll('.warm-note__media video, .warm-note__media audio').forEach(media => {
           if (typeof media.load !== 'function') return;
           const reused = media.dataset.warmRepaired === '1';
@@ -184,6 +200,7 @@ const socialLinks = [
         });
       };
       window.warmRepairNoteMedia = repairNoteMedia;
+      prepareImageLinks(document);
       window.addEventListener('instantclick:newpage', () => repairNoteMedia(document));
       if (window.InstantClick?.supported) window.InstantClick.init('mousedown');
     })();

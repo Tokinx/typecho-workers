@@ -1,0 +1,24 @@
+{
+  "name": "typecho-theme-mist",
+  "version": "1.0.0",
+  "description": "素雅黑白双栏主题，支持明暗模式、文章与笔记混排。",
+  "author": "Tokinx",
+  "homepage": "https://github.com/Tokinx/typecho-workers/tree/master/src/themes/typecho-theme-mist",
+  "license": "MIT",
+  "keywords": [
+    "typecho",
+    "theme",
+    "mist",
+    "notes"
+  ],
+  "files": [
+    "theme.json",
+    "style.css",
+    "components/",
+    "assets/",
+    "screenshot.jpg"
+  ],
+  "dependencies": {
+    "typecho-theme-warm": "workspace:*"
+  }
+}

@@ -50,6 +50,7 @@
     "typecho-plugin-notifier": "workspace:*",
     "typecho-plugin-intelligence": "workspace:*",
     "typecho-plugin-turnstile": "workspace:*",
+    "typecho-theme-mist": "workspace:*",
     "typecho-theme-warm": "workspace:*"
   },
   "devDependencies": {

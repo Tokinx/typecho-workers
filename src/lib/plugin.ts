@@ -23,6 +23,8 @@
 export interface PluginConfigField {
   /** Field type */
   type: 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'password' | 'hidden' | 'repeatable';
+  /** Offer an image picker for a theme text field. */
+  imageUpload?: { fallback: string; wide?: boolean; sizeField?: string };
   /** Display label */
   label: string;
   /** Help text / description shown below the field */

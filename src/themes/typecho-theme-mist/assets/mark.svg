@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" aria-hidden="true"><defs><clipPath id="circle"><circle cx="30" cy="30" r="29"/></clipPath>
+<mask id="mist-water" maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
+<rect width="60" height="60" fill="white"/>
+<path fill="black" d="M0 45Q12 38 29 42T60 40V44Q45 49 27 44T0 47M12 49Q24 46 33 49T54 48Q45 53 32 50T12 49"/>
+</mask></defs>
+<g mask="url(#mist-water)" clip-path="url(#circle)" stroke="none" fill="currentColor">
+<circle cx="30" cy="30" r="28.8" stroke="currentColor" stroke-width="1.6" fill="none"/>
+<circle cx="39" cy="17" r="4.5"/>
+<path opacity=".42" d="M0 39L19 18 23 23 26 22 44 41Z"/>
+<path d="M-2 45L14 33 18 34 29 23 35 31 39 30 64 46V64H0Z"/>
+</g></svg>

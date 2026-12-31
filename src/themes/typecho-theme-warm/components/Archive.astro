@@ -4,14 +4,16 @@ import WarmShell from './WarmShell.astro';
 import WarmStreamPagination from './WarmStreamPagination.astro';
 import { formatWarmDate, plainExcerpt, warmSettings } from './warm';
 
-type Props = ThemeArchiveProps;
+type Props = ThemeArchiveProps & { shell?: typeof WarmShell };
+const Shell = Astro.props.shell ?? WarmShell;
 const {
   options, urls, pages, sidebarData, currentPath, pluginCtx,
   archiveTitle, posts, pagination,
 } = Astro.props;
 const settings = warmSettings(options);
 ---
-<WarmShell
+<Shell
+  listing="archive"
   title={archiveTitle}
   options={options}
   urls={urls}
@@ -44,4 +46,4 @@ const settings = warmSettings(options);
     mode={settings.continuousLoadMode}
     label="归档分页"
   />
-</WarmShell>
+</Shell>

@@ -2,10 +2,11 @@
 import type { ThemeNotFoundProps } from '@/lib/theme-props';
 import WarmShell from './WarmShell.astro';
 
-type Props = ThemeNotFoundProps;
+type Props = ThemeNotFoundProps & { shell?: typeof WarmShell };
+const Shell = Astro.props.shell ?? WarmShell;
 const { options, urls, pages, sidebarData, currentPath, pluginCtx, errorTitle } = Astro.props;
 ---
-<WarmShell
+<Shell
   title={errorTitle}
   options={options}
   urls={urls}
@@ -23,4 +24,4 @@ const { options, urls, pages, sidebarData, currentPath, pluginCtx, errorTitle } 
     </form>
     <a class="warm-read-more" href={`${urls.siteUrl}/`}>返回首页 <span aria-hidden="true">→</span></a>
   </section>
-</WarmShell>
+</Shell>

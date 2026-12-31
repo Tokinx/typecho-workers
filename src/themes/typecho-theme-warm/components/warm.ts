@@ -25,7 +25,7 @@ export interface WarmSettings {
 }
 
 export function warmSettings(options: ThemeBaseProps['options']): WarmSettings {
-  const settings = loadThemeConfig(options, WARM_THEME_ID);
+  const settings = loadThemeConfig(options, options.theme || WARM_THEME_ID);
   const savedSettings = readSavedWarmSettings(options);
   const legacyCommentMode = savedSettings?.commentInitialLoadMode;
   const componentLoadMode = Object.prototype.hasOwnProperty.call(savedSettings || {}, 'commentComponentLoadMode')
@@ -47,7 +47,7 @@ export function warmSettings(options: ThemeBaseProps['options']): WarmSettings {
 }
 
 function readSavedWarmSettings(options: ThemeBaseProps['options']): Record<string, unknown> | null {
-  const raw = options?.[`theme:${WARM_THEME_ID}`];
+  const raw = options?.[`theme:${options.theme || WARM_THEME_ID}`];
   if (!raw) return null;
   try {
     const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;

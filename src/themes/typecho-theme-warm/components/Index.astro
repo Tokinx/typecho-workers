@@ -1,19 +1,25 @@
 ---
 import { env } from 'cloudflare:workers';
 import { getDb, schema } from 'typecho/db';
-import { getNotesStreamForTheme, type NoteListItem } from 'typecho-plugin-notes';
+import { getNotesStreamForTheme, type NoteListItem, type ThemeNotesStream } from 'typecho-plugin-notes';
 import { createContext } from '@/lib/context';
 import { optimizeContentImages } from '@/lib/image-transform';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { ThemeIndexProps, PostListItem } from '@/lib/theme-props';
 import { buildCategoryLink } from '@/lib/content';
+import { resolveStream } from './stream';
 import NotFound from './NotFound.astro';
 import WarmShell from './WarmShell.astro';
 import WarmStreamPagination from './WarmStreamPagination.astro';
 import WarmNoteMedia from './WarmNoteMedia.astro';
 import { formatWarmDate, plainExcerpt, warmSettings } from './warm';
 
-type Props = ThemeIndexProps;
+type Props = ThemeIndexProps & {
+  shell?: typeof WarmShell;
+  notesStream?: ThemeNotesStream;
+  compactNoteExcerpt?: (html: string) => string;
+};
+const Shell = Astro.props.shell ?? WarmShell;
 type WarmPostItem = {
   type: 'post';
   cid: number;
@@ -31,15 +37,8 @@ const {
 } = Astro.props;
 
 const notesEnabled = pluginCtx.activatedPlugins.has('typecho-plugin-notes');
-const requestedStream = Astro.url.searchParams.get('stream');
 const topic = Astro.url.searchParams.get('topic');
-const stream = !notesEnabled
-  ? 'posts'
-  : topic || requestedStream === 'notes'
-    ? 'notes'
-    : requestedStream === 'posts'
-      ? 'posts'
-      : 'mixed';
+const stream = resolveStream(Astro.url.searchParams, notesEnabled);
 
 const corePosts = new Map(posts.map(post => [Number(post.cid), post]));
 const toCoreItem = (post: PostListItem): WarmPostItem => ({
@@ -60,7 +59,7 @@ let hasNext = pagination.hasNext;
 if (notesEnabled && stream !== 'posts') {
   const noteContext = await createContext(Astro.locals, Astro.request);
   const notesDb = noteContext.db ?? getDb(env.DB);
-  const result = await getNotesStreamForTheme(
+  const result = Astro.props.notesStream ?? await getNotesStreamForTheme(
     notesDb,
     stream,
     {
@@ -140,6 +139,7 @@ if (isNotesStreamOutOfRange) Astro.response.status = 404;
 ---
 {isNotesStreamOutOfRange ? (
   <NotFound
+    shell={Shell}
     options={options}
     urls={urls}
     pages={pages}
@@ -150,13 +150,16 @@ if (isNotesStreamOutOfRange) Astro.response.status = 404;
     errorTitle="404 - 页面没找到"
   />
 ) : (
-  <WarmShell
+  <Shell
   options={options}
   urls={urls}
   pages={pages}
   sidebarData={sidebarData}
   currentPath={currentPath}
   pluginCtx={pluginCtx}
+  topics={stream === 'notes' && !topic ? [...new Set(items.flatMap(item => item.type === 'note' ? item.topics.map(t => t.name) : []))] : []}
+  listing="index"
+  firstPage={currentPage === 1}
   section={activeSection}
   title={heading || undefined}
 >
@@ -181,7 +184,10 @@ if (isNotesStreamOutOfRange) Astro.response.status = 404;
           <span aria-hidden="true">·</span>
           <time datetime={new Date(item.created * 1000).toISOString()}>{formatWarmDate(item.created, options.postDateFormat, options.timezone, true)}</time>
         </div>
-        <div class="warm-note__content" set:html={optimizeContentImages(item.html, settings.imageOptimizeParams, urls.siteUrl)} />
+        {Astro.props.compactNoteExcerpt && (
+          <span class="warm-note__excerpt" hidden>{Astro.props.compactNoteExcerpt(item.html)}</span>
+        )}
+        <div class="warm-note__content" view-image set:html={optimizeContentImages(item.html, settings.imageOptimizeParams, urls.siteUrl)} />
         <WarmNoteMedia
           note={item}
           optimizeParams={settings.imageOptimizeParams}
@@ -211,5 +217,5 @@ if (isNotesStreamOutOfRange) Astro.response.status = 404;
     mode={settings.continuousLoadMode}
     label="内容分页"
   />
-  </WarmShell>
+  </Shell>
 )}

@@ -1,0 +1,8 @@
+---
+import type { ThemePageProps } from '@/lib/theme-props';
+import Page from 'typecho-theme-warm/components/Page.astro';
+import Shell from './Shell.astro';
+
+type Props = ThemePageProps;
+---
+<Page {...Astro.props} shell={Shell} />

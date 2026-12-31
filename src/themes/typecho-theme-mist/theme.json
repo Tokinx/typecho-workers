@@ -1,0 +1,119 @@
+{
+  "id": "typecho-theme-mist",
+  "name": "Mist",
+  "description": "素雅黑白双栏主题，支持明暗模式、文章与笔记混排。",
+  "author": "Tokinx",
+  "version": "1.0.0",
+  "stylesheet": "style.css",
+  "homepage": "https://github.com/Tokinx/typecho-workers/tree/master/src/themes/typecho-theme-mist",
+  "license": "MIT",
+  "commentsMode": "api",
+  "publicHtml": true,
+  "tags": [
+    "minimal",
+    "notes",
+    "two-column",
+    "dark"
+  ],
+  "config": {
+    "logoUrl": {
+      "type": "text",
+      "imageUpload": { "fallback": "/themes/typecho-theme-mist/assets/mark.svg", "sizeField": "logoSize" },
+      "label": "站点 Logo",
+      "default": "",
+      "description": "建议使用 512 × 512 像素的正方形 PNG。上传后会同时用于浏览器标签页、iOS 主屏幕和 PWA 图标。"
+    },
+    "logoSize": { "type": "hidden", "default": "", "label": "Logo 尺寸" },
+    "bannerUrl": {
+      "type": "text",
+      "imageUpload": { "fallback": "/themes/typecho-theme-mist/assets/lake.webp", "wide": true },
+      "label": "横幅图片",
+      "default": "",
+      "description": "建议尺寸 2100 × 630 像素，手机上会居中裁切。"
+    },
+    "githubUrl": {
+      "type": "text",
+      "label": "GitHub 地址",
+      "default": ""
+    },
+    "socialUrl": {
+      "type": "text",
+      "label": "社交主页地址",
+      "default": ""
+    },
+    "email": {
+      "type": "text",
+      "label": "联系邮箱",
+      "default": ""
+    },
+    "imageOptimizeParams": {
+      "type": "text",
+      "label": "图片优化参数",
+      "description": "适用于站内所有图片，示例：?quality=80",
+      "default": ""
+    },
+    "thumbOptimizeParams": {
+      "type": "text",
+      "label": "缩略图优化参数",
+      "description": "适用于主题所有缩略图位置，示例：?quality=80&width=500",
+      "default": ""
+    },
+    "continuousLoadMode": {
+      "type": "select",
+      "label": "内容列表",
+      "description": "控制首页、分类和笔记内容列表后续页的加载方式。",
+      "default": "manual",
+      "options": {
+        "manual": "手动加载",
+        "auto-2": "滚动加载 2 次",
+        "infinite": "无限滚动加载"
+      }
+    },
+    "commentComponentLoadMode": {
+      "type": "select",
+      "label": "评论组件",
+      "description": "控制评论框及其表单配置的加载方式。",
+      "default": "manual",
+      "options": {
+        "manual": "手动加载",
+        "dwell": "停留 3 秒加载",
+        "auto": "自动加载"
+      }
+    },
+    "commentInitialLoadMode": {
+      "type": "select",
+      "label": "评论列表",
+      "default": "manual",
+      "options": {
+        "manual": "手动加载",
+        "auto-first": "加载第一页",
+        "auto-2": "滚动加载 2 次",
+        "infinite": "无限滚动加载"
+      },
+      "description": "选择“滚动加载 2 次”时，首次自动加载计入次数，之后可手动继续。"
+    },
+    "colorMode": {
+      "type": "select",
+      "label": "默认外观",
+      "default": "system",
+      "options": {
+        "system": "跟随系统",
+        "light": "浅色",
+        "dark": "深色"
+      }
+    },
+    "imagePreview": {
+      "type": "select",
+      "label": "图片预览",
+      "description": "点击正文图片或笔记缩略图时，在当前页放大查看。",
+      "default": "on",
+      "options": {
+        "on": "开启",
+        "off": "关闭"
+      }
+    }
+  },
+  "stylesheets": [
+    "/themes/typecho-theme-warm/style.css"
+  ]
+}
