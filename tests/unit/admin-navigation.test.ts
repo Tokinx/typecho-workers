@@ -46,3 +46,21 @@ describe('admin navigation', () => {
     expect(notes).not.toContain('typecho-nav-list');
   });
 });
+
+describe('admin favicon', () => {
+  it.each([
+    'src/layouts/Admin.astro',
+    'src/pages/admin/login.astro',
+    'src/pages/admin/forgot-password.astro',
+    'src/pages/admin/reset-password.astro',
+  ])('uses the Typecho icon in %s', (file) => {
+    const head = readProjectFile(file).split('<head>')[1].split('</head>')[0];
+    expect(head).toContain('rel="icon" type="image/svg+xml" href="/img/typecho-icon.svg"');
+  });
+
+  it('uses a square icon without the wordmark', () => {
+    const icon = readProjectFile('public/img/typecho-icon.svg');
+    expect(icon).toContain('viewBox="0 0 26 26"');
+    expect(icon.match(/<path\b/g)).toHaveLength(1);
+  });
+});
