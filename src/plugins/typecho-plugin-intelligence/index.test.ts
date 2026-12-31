@@ -183,7 +183,7 @@ describe('typecho-plugin-intelligence', () => {
     expect(page).toContain('基础设置');
     expect(page).toContain('智能摘要');
     expect(page).not.toContain('手动批量生成');
-    expect(page).toContain('为已发布的文章和页面生成智能摘要，不受自动生成开关影响。');
+    expect(page).toContain('关闭智能摘要后仍可批量生成，重新开启后前台才会显示。');
     expect(page).toContain('role="switch" name="autoSummary" id="intelligence-autoSummary" value="1" checked');
     expect(page).toContain('name="summaryLength"');
     expect(page).toContain('value="medium" checked');

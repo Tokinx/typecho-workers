@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestDb, type TestDatabase } from '../../../tests/helpers';
 import { schema } from 'typecho/db';
 import { HookPoints } from 'typecho/plugin-sdk';
-import init from './index';
+import init, { readThemeSummary } from './index';
 import { readSummary, upsertSummary } from './summary';
 import { SETTINGS_DEFAULTS } from './config';
 
@@ -32,6 +32,19 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+it('skips theme reads while disabled and restores saved summaries without AI credentials', async () => {
+  const { cid } = await seed();
+  await upsertSummary(db, cid!, AI_SUMMARY);
+  const query = vi.spyOn(db.query.fields, 'findFirst');
+  expect(await readThemeSummary(db, cid!, options('0'))).toBeNull();
+  expect(await readThemeSummary(db, cid!, {})).toBeNull();
+  expect(query).not.toHaveBeenCalled();
+
+  const enabled = { 'plugin:typecho-plugin-intelligence': JSON.stringify({ autoSummary: '1' }) };
+  expect(await readThemeSummary(db, cid!, enabled)).toBe(AI_SUMMARY);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
 
 describe('automatic AI summaries', () => {
   it.each(['post', 'page'])('automatically summarizes a published %s through waitUntil', async type => {

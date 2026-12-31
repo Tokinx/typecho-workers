@@ -24,6 +24,10 @@ describe('Mist', () => {
     }
   });
 
+  it('respects the Intelligence switch when loading article summaries', () => {
+    expect(component('Post')).toContain('await readThemeSummary(db, post.cid, options)');
+  });
+
   it('keeps navigation targets, templates, styles and scripts in the Mist namespace', () => {
     const root = join(process.cwd(), 'src/themes', id);
     for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {

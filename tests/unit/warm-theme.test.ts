@@ -286,7 +286,7 @@ describe('typecho-theme-warm', () => {
     expect(post).toContain('"warm-article__hero": !isNote');
     expect(post).toContain("const summary = isNote ? '' : warmArticleSummary(post, intelligenceSummary);");
     expect(post).toContain("pluginCtx.activatedPlugins.has('typecho-plugin-intelligence')");
-    expect(post).toContain('await readSummary(db, post.cid)');
+    expect(post).toContain('await readThemeSummary(db, post.cid, options)');
     expect(post).toContain('{summary && <p class="warm-article__summary">{summary}</p>}');
     expect(post).not.toContain('warm-post-nav');
     expect(post).not.toContain('prevPost');

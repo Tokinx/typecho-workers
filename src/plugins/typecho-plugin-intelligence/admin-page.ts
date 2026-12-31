@@ -126,7 +126,7 @@ export function adminPageHtml(csrf: string, config: IntelligenceSettings): strin
       <header class="intelligence-panel-head intelligence-summary-head">
         <div class="intelligence-summary-title">
           <h3 id="intelligence-summary-title">智能摘要</h3>
-          <p>使用已保存的 AI 配置生成内容概览</p>
+          <p>开启后，发布时自动生成摘要，前台显示已有摘要。关闭后隐藏摘要，保留已生成的内容。</p>
         </div>
         <label class="intelligence-toggle">
           <input type="checkbox" role="switch" name="autoSummary" id="intelligence-autoSummary" value="1"${v('autoSummary') === '1' ? ' checked' : ''} aria-label="自动生成智能摘要">
@@ -137,7 +137,7 @@ export function adminPageHtml(csrf: string, config: IntelligenceSettings): strin
         <div class="intelligence-summary-batch-head">
           <div class="intelligence-summary-copy">
             ${lengthCards('summaryLength', v('summaryLength'))}
-            <p class="description">为已发布的文章和页面生成智能摘要，不受自动生成开关影响。</p>
+            <p class="description">关闭智能摘要后仍可批量生成，重新开启后前台才会显示。</p>
           </div>
           <div class="intelligence-summary-actions">
             <div class="intelligence-batch-actions">

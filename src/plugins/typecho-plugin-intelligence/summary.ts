@@ -4,9 +4,18 @@
 import { and, eq, inArray, or } from 'drizzle-orm';
 import { schema } from 'typecho/db';
 import { D1_IN_CHUNK_SIZE } from '@/lib/d1-in';
-import { INTELLIGENCE_SUMMARY_FIELD } from './config';
+import { INTELLIGENCE_SUMMARY_FIELD, loadSettings } from './config';
 
 export { INTELLIGENCE_SUMMARY_FIELD };
+
+export async function readThemeSummary(
+  db: Parameters<typeof readSummary>[0],
+  cid: number,
+  options: Record<string, unknown>,
+): Promise<string | null> {
+  if (loadSettings(options).autoSummary !== '1') return null;
+  return readSummary(db, cid);
+}
 
 export async function readSummary(db: any, cid: number): Promise<string | null> {
   const row = await db.query.fields.findFirst({

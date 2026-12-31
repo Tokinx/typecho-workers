@@ -30,7 +30,7 @@ import {
   listPublishedForSummary,
 } from './summary';
 
-export { readSummary, INTELLIGENCE_SUMMARY_FIELD } from './summary';
+export { readSummary, readThemeSummary, INTELLIGENCE_SUMMARY_FIELD } from './summary';
 export { upsertSummary };
 import {
   ADMIN_PAGE_SLUG,
