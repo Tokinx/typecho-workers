@@ -244,7 +244,7 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
           if (!entries.some(entry => entry.isIntersecting)) return;
           const nextPage = activePagination?.currentPage + 1;
           if (Number.isSafeInteger(nextPage)) loadComments(nextPage, true, true);
-        }, { rootMargin: '0px 0px -20% 0px' });
+        }, { rootMargin: '0px' });
         paginationObserver.observe(sentinel);
       };
 
@@ -509,7 +509,7 @@ const requestedCommentPage = Astro.url.searchParams.get('commentPage');
             return;
           }
           startDwellTimer();
-        }, { rootMargin: '0px 0px -20% 0px' });
+        }, { rootMargin: '0px' });
         componentObserver.observe(deferred);
       };
 

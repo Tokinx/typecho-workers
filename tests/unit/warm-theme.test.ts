@@ -97,7 +97,7 @@ describe('typecho-theme-warm', () => {
     expect(streamPagination).toContain('data-warm-stream-pagination');
     expect(streamPagination).toContain('DOMParser');
     expect(streamPagination).toContain('IntersectionObserver');
-    expect(streamPagination).toContain("{ rootMargin: '0px 0px -20% 0px' }");
+    expect(streamPagination).toContain("{ rootMargin: '0px' }");
     expect(streamPagination).toContain('automaticLoads < limit');
     expect(streamPagination).toContain('userHasScrolled');
     expect(streamPagination).toContain("window.addEventListener('scroll', onUserScroll");
@@ -185,7 +185,7 @@ describe('typecho-theme-warm', () => {
     expect(comments).toContain('data-comment-load-more');
     expect(comments).toContain('data-comment-load-status');
     expect(comments).toContain('data-comment-load-sentinel');
-    expect(comments).toContain("{ rootMargin: '0px 0px -20% 0px' }");
+    expect(comments.match(/rootMargin: '0px'/g)).toHaveLength(2);
     expect(comments).toContain('comment.date ||');
     expect(comments).not.toContain('formatCommentDate');
     expect(comments).not.toContain('new Intl.DateTimeFormat');
